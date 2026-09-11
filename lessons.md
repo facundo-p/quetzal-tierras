@@ -21,4 +21,5 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 - **`Cierra #N` no cierra el issue.** GitHub solo entiende `Closes #N` en inglés, y repetido por cada issue.
 - **La CLI de Vercel se cuelga si le falta el login:** correrla con `< /dev/null` y un límite de tiempo, `perl -e 'alarm 30; exec @ARGV' vercel …`.
 - **Las previews de Vercel piden login:** la artista solo puede ver staging, que es la producción del proyecto.
+- **Para revisar una preview protegida:** `vercel curl /ruta --deployment <url> -- -s -o /dev/null -w '%{http_code}'`. La primera vez crea en el proyecto un secreto de bypass para automatización. El endpoint `/files` de la API da 404 en sitios estáticos.
 - **Vercel sirve todo lo que hay en la carpeta de salida:** por eso el sitio va en `public/` y lo privado (changelog, docs) queda afuera.
