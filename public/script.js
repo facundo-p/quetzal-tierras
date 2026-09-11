@@ -86,7 +86,8 @@ function silueta(eje, ancho) {
   return izq.concat(der.reverse());
 }
 
-// Pincel que pinta un contorno como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
 // tinta(a, ctx) da el color con opacidad a.
 function pincel(PW, PH, dpr) {
   const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
@@ -94,9 +95,10 @@ function pincel(PW, PH, dpr) {
   const patron = cl.createPattern(texturaGrumos(), 'repeat');
   const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return (contorno, tinta, destino) => {
+  return (contornos, tinta, destino) => {
     cm.clearRect(0, 0, PW, PH);
-    trazar(cm, contorno); cm.fillStyle = '#000'; cm.fill();
+    cm.fillStyle = '#000';
+    contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
     cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
     cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
     teñir(cl, tinta, .55);
@@ -940,7 +942,7 @@ function cinta(k, W, H, azar) {
       const dpr = densidad(DENSIDAD_MAX);
       lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
       const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
+      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], (a) => rgba(color, a), ctx));
     };
     new ResizeObserver(pintar).observe(lienzo);
   }
@@ -970,7 +972,7 @@ function trazoDelSendero(huella, W, H) {
   let suma = 0;
   const largos = eje.map(([x, y], i) => (suma += i ? Math.hypot(x - eje[i - 1][0], y - eje[i - 1][1]) : 0));
   const completa = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
-  pincel(completa.width, completa.height, dpr)(silueta(eje, (i) => anchos[i]), degradeDePigmentos, completa.getContext('2d'));
+  pincel(completa.width, completa.height, dpr)([silueta(eje, (i) => anchos[i])], degradeDePigmentos, completa.getContext('2d'));
   return { eje, anchos, largos, completa, dpr };
 }
 
@@ -1047,13 +1049,14 @@ function pinceladaHorizontal(W, alto, y, azar) {
     return alto * .72 * Math.min(1, t / .04, (1 - t) / .06) ** .5 * (1 + .1 * Math.sin(t * 13 + fase)) + azar();
   });
 }
-// Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto.
+// Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto, pintadas de una pasada.
 // Arriba y abajo queda un margen de .3 filas para que las puntas no se corten.
 function zonaPintada(W, H, color, s, altoPincelada) {
   const dpr = densidad(DENSIDAD_MAX), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
   const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
   const filas = Math.max(1, Math.round(H / altoPincelada)), alto = H / (filas + .6), margen = alto * .3;
-  for (let f = 0; f < filas; f++) pintar(pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar), (a) => rgba(color, a), ctx);
+  const pinceladas = Array.from({ length: filas }, (_, f) => pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar));
+  pintar(pinceladas, (a) => rgba(color, a), ctx);
   return lienzo;
 }
 {

@@ -822,9 +822,17 @@ a { color: inherit; }
 .testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); }
 .testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); }
 
-/* Sutil: el testigo de suelo y la banda de la portada */
-:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .testigo a { background-image: var(--tex-nav); background-size: cover; background-position: center; background-blend-mode: soft-light; }
-:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .testigo a[aria-current] { background-image: var(--tex-actual, var(--tex-nav)); }
+/* Pestañas del testigo: la textura con la misma intensidad que el fondo de las secciones, así la actual se funde */
+.testigo a { isolation: isolate; }
+.testigo a::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--tex-nav) center / cover;
+  mix-blend-mode: soft-light; opacity: var(--fondo-textura, 0);
+}
+.testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
+.testigo span { position: relative; z-index: 1; }
+
+/* Sutil: la banda de la portada */
 :root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
 
 /* Suave y Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
