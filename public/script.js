@@ -10,6 +10,18 @@ const rgba = (hex, a) => {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 };
 
+// Corre fn al bajar la página (una vez por cuadro) y al cambiar el tamaño de la ventana
+function alScrollear(fn) {
+  let pendiente = false;
+  addEventListener('scroll', () => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; fn(); });
+  }, { passive: true });
+  addEventListener('resize', fn);
+  fn();
+}
+
 // Borde irregular de papel de acuarela
 function bordeDePapel(el, s) {
   const azar = semilla(s), j = () => azar() * .9, pts = [];
@@ -92,9 +104,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     }
     const capa = (sel) => frasco.querySelector(sel);
     const arena = capa('.capa--arena'), pigmento = capa('.capa--pigmento'), organica = capa('.capa--organica');
-    const turbio = capa('.turbio'), etiquetas = capa('.etiquetas');
-    const contenedor = frasco.parentElement;
-    const escritorio = matchMedia('(min-width: 901px)');
+    const turbio = capa('.turbio');
 
     const dibujar = (p) => {
       for (const q of particulas) {
@@ -107,29 +117,11 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       pigmento.style.opacity = clamp((p - .6) / .35);
       organica.style.opacity = clamp((p - .7) / .3) * .85;
       turbio.style.opacity = .88 * (1 - clamp(p / .85));
-      etiquetas.style.opacity = clamp((p - .85) / .15);
     };
 
-    if (reducido) {
-      dibujar(1);
-    } else {
-      let pendiente = false;
-      const actualizar = () => {
-        pendiente = false;
-        let p;
-        if (escritorio.matches) {
-          const r = contenedor.getBoundingClientRect();
-          p = (innerHeight * .5 - r.top) / (r.height * .7);
-        } else {
-          const r = frasco.getBoundingClientRect();
-          p = (innerHeight * .9 - r.top) / (innerHeight * .6);
-        }
-        dibujar(clamp(p));
-      };
-      addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(actualizar); } }, { passive: true });
-      addEventListener('resize', actualizar);
-      actualizar();
-    }
+    // Decanta mientras el frasco sube del 90 % al 30 % de la pantalla
+    if (reducido) dibujar(1);
+    else alScrollear(() => dibujar(clamp((innerHeight * .9 - frasco.getBoundingClientRect().top) / (innerHeight * .6))));
   }
 }
 
@@ -775,85 +767,15 @@ document.fonts?.ready.then(() => plegables.forEach((el) => {
   el.classList.toggle('corto', cont.scrollHeight <= cont.clientHeight + 8 && !el.classList.contains('abierto'));
 }));
 
-// 2. Carrusel horizontal
-document.querySelectorAll('[data-deslizador]').forEach((d) => {
-  const pista = d.querySelector('.deslizador__pista');
-  const tarjetas = [...pista.children];
-  const [anterior, siguiente] = d.querySelectorAll('.deslizador__flecha');
-  const puntos = d.querySelector('.deslizador__puntos');
-  let actual = 0;
-  const ir = (i) => pista.scrollTo({ left: tarjetas[clamp(i, 0, tarjetas.length - 1)].offsetLeft, behavior: reducido ? 'auto' : 'smooth' });
-  const botones = tarjetas.map((_, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'deslizador__punto';
-    b.setAttribute('aria-label', `Ir a la prueba ${i + 1} de ${tarjetas.length}`);
-    b.addEventListener('click', () => ir(i));
-    puntos.append(b);
-    return b;
-  });
-  const marcar = () => {
-    let mejor = 0, dmin = Infinity;
-    tarjetas.forEach((t, i) => { const dd = Math.abs(t.offsetLeft - pista.scrollLeft); if (dd < dmin) { dmin = dd; mejor = i; } });
-    actual = mejor;
-    botones.forEach((b, i) => b.setAttribute('aria-current', String(i === actual)));
-    anterior.disabled = actual === 0;
-    siguiente.disabled = actual === tarjetas.length - 1;
-  };
-  let pendiente = false;
-  pista.addEventListener('scroll', () => { if (!pendiente) { pendiente = true; requestAnimationFrame(() => { pendiente = false; marcar(); }); } }, { passive: true });
-  anterior.addEventListener('click', () => ir(actual - 1));
-  siguiente.addEventListener('click', () => ir(actual + 1));
-  marcar();
-});
+// 2. Desplegables: <details> nativos (no necesitan código)
 
-// 3. Desplegables: <details> nativos (no necesitan código)
-
-// 4. Pasos con pestañas
-document.querySelectorAll('[data-pasos]').forEach((w) => {
-  const tabs = [...w.querySelectorAll('[role="tab"]')], paneles = [...w.querySelectorAll('[role="tabpanel"]')];
-  const mostrar = (i, foco = false) => {
-    tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
-    paneles.forEach((p, k) => p.classList.toggle('es-actual', k === i));
-    if (foco) tabs[i].focus();
-  };
-  tabs.forEach((t, i) => {
-    t.addEventListener('click', () => mostrar(i));
-    t.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); mostrar((i + 1) % tabs.length, true); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); mostrar((i - 1 + tabs.length) % tabs.length, true); }
-    });
-  });
-  w.querySelectorAll('[data-siguiente]').forEach((b, i) => b.addEventListener('click', () => {
-    mostrar(i + 1);
-    tabs[i + 1].scrollIntoView({ block: 'nearest', behavior: reducido ? 'auto' : 'smooth' });
-  }));
-  mostrar(0);
-});
-
-// 5. Panel lateral
+// 3. Panel lateral
 document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   const cajon = document.getElementById(b.dataset.abrirCajon);
   if (!cajon?.showModal) return;
   b.addEventListener('click', () => cajon.showModal());
   cajon.querySelector('.cajon__cerrar')?.addEventListener('click', () => cajon.close());
   cajon.addEventListener('click', (e) => { if (e.target === cajon) cajon.close(); });
-});
-
-// 6. Fichas que se dan vuelta
-const fichasGiro = [...document.querySelectorAll('.ficha-giro')];
-fichasGiro.forEach((f) => f.addEventListener('click', () => f.setAttribute('aria-pressed', String(f.getAttribute('aria-pressed') !== 'true'))));
-
-// 7. Botones de aglutinantes
-document.querySelectorAll('[data-chips]').forEach((w) => {
-  const chips = [...w.querySelectorAll('.chip')], uso = w.querySelector('.chips__uso');
-  const elegir = (c) => {
-    chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
-    const nombre = document.createElement('strong');
-    nombre.textContent = c.textContent;
-    uso.replaceChildren(nombre, `: ${c.dataset.uso}.`);
-  };
-  chips.forEach((c) => c.addEventListener('click', () => elegir(c)));
-  if (chips.length) elegir(chips[0]);
 });
 
 /* ---------- Panel de ajustes de prueba: texturas y cantidad de texto ---------- */
@@ -876,12 +798,8 @@ document.querySelectorAll('[data-chips]').forEach((w) => {
 
   const botonesTxt = [...document.querySelectorAll('[data-textos]')];
   const ponerTextos = (modo) => {
-    const todo = modo === 'todo';
-    raiz.classList.toggle('textos-completos', todo);
     botonesTxt.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.textos === modo)));
-    plegables.forEach((el) => plegar(el, todo));
-    document.querySelectorAll('details.despliegue:not(.despliegue--obras)').forEach((d) => { d.open = todo; });
-    fichasGiro.forEach((f) => f.setAttribute('aria-pressed', String(todo)));
+    plegables.forEach((el) => plegar(el, modo === 'todo'));
     guardarPref('textos', modo);
   };
   botonesTxt.forEach((b) => b.addEventListener('click', () => ponerTextos(b.dataset.textos)));
@@ -900,82 +818,174 @@ function bordeRoto(el, s, amp = 1.8) {
 }
 document.querySelectorAll('.revoque__placa').forEach((el, i) => bordeRoto(el, 50 + i));
 
+/* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
+// Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
+const PIGMENTOS_VIVOS = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
+const lienzoNuevo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+const trazar = (ctx, puntos) => {
+  ctx.beginPath();
+  puntos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+};
+
+// Grumos del papel: ruido chico ampliado, para que el pigmento no quede parejo
+let grumos = null;
+function texturaGrumos() {
+  if (grumos) return grumos;
+  const az = semilla(13), c = lienzoNuevo(40, 40);
+  const cc = c.getContext('2d'), d = cc.createImageData(40, 40);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = az() * 255;
+  cc.putImageData(d, 0, 0);
+  grumos = lienzoNuevo(320, 320);
+  const ct = grumos.getContext('2d'); ct.imageSmoothingQuality = 'high'; ct.drawImage(c, 0, 0, 320, 320);
+  return grumos;
+}
+
+// Contorno de una pincelada: el eje corrido a cada lado según el ancho en cada punto
+function silueta(eje, ancho) {
+  const izq = [], der = [];
+  eje.forEach(([x, y], i) => {
+    const [xa, ya] = eje[Math.max(0, i - 1)], [xb, yb] = eje[Math.min(eje.length - 1, i + 1)];
+    const dl = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / dl, ny = (xb - xa) / dl, w = ancho(i);
+    izq.push([x + nx * w, y + ny * w]); der.push([x - nx * w, y - ny * w]);
+  });
+  return izq.concat(der.reverse());
+}
+
+// Pincel que pinta un contorno como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// tinta(a, ctx) da el color con opacidad a.
+function pincel(PW, PH, dpr) {
+  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
+  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
+  const patron = cl.createPattern(texturaGrumos(), 'repeat');
+  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
+  cm.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return (contorno, tinta, destino) => {
+    cm.clearRect(0, 0, PW, PH);
+    trazar(cm, contorno); cm.fillStyle = '#000'; cm.fill();
+    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
+    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
+    teñir(cl, tinta, .55);
+    // Borde: el pigmento se junta al secarse
+    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
+    cb.drawImage(mascara, 0, 0);
+    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
+    teñir(cb, tinta, .4);
+    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
+    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
+    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
+    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+  };
+}
+
 /* ---------- Portada: cintas de acuarela con los pigmentos de las tierras ---------- */
+// Cada cinta baja en diagonal desde arriba a la derecha y se afina en las puntas.
+// Se abren en abanico: cada una arranca más abajo por el borde derecho y termina más a la derecha.
+function cinta(k, W, H, azar) {
+  const P = [
+    [W * (1.04 + azar() * .05), H * (.03 + k * .055 + azar() * .02)],
+    [W * (.84 - azar() * .1), H * (.02 + k * .03 + azar() * .08)],
+    [W * (.7 + azar() * .1), H * (.3 + k * .03 + azar() * .1)],
+    [W * (.3 + k * .075 + azar() * .04), H * (.38 + k * .02 + azar() * .05)],
+  ];
+  const punto = (t) => {
+    const u = 1 - t;
+    return [0, 1].map((e) => u ** 3 * P[0][e] + 3 * u * u * t * P[1][e] + 3 * u * t * t * P[2][e] + t ** 3 * P[3][e]);
+  };
+  const anchoMax = Math.min(W, H) * (.05 + azar() * .04), fase = azar() * 6.28, n = 110;
+  const eje = Array.from({ length: n + 1 }, (_, i) => punto(i / n));
+  return silueta(eje, (i) => anchoMax * Math.sin(Math.PI * i / n) ** .6 * (1 + .28 * Math.sin(i / n * 9 + fase)) + azar() * .6);
+}
 {
   const lienzo = document.querySelector('.cintas');
   if (lienzo) {
-    // Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
-    const colores = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
-    const nuevo = () => document.createElement('canvas');
-    // Grumos del papel: ruido chico ampliado, para que el pigmento no quede parejo
-    const grumos = (() => {
-      const az = semilla(13), c = nuevo(); c.width = c.height = 40;
-      const cc = c.getContext('2d'), d = cc.createImageData(40, 40);
-      for (let i = 3; i < d.data.length; i += 4) d.data[i] = az() * 255;
-      cc.putImageData(d, 0, 0);
-      const t = nuevo(); t.width = t.height = 320;
-      const ct = t.getContext('2d'); ct.imageSmoothingQuality = 'high'; ct.drawImage(c, 0, 0, 320, 320);
-      return t;
-    })();
     const pintar = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2), W = r.width, H = r.height;
-      const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
-      lienzo.width = PW; lienzo.height = PH;
-      const ctx = lienzo.getContext('2d');
-      const mascara = nuevo(), lavado = nuevo(), borde = nuevo();
-      [mascara, lavado, borde].forEach((c) => { c.width = PW; c.height = PH; });
-      const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
-      const patron = cl.createPattern(grumos, 'repeat');
-      const azar = semilla(8);
-      colores.forEach((color, k) => {
-        // Cada cinta baja en diagonal desde arriba a la derecha y se afina en las puntas
-        // Se abren en abanico: cada una arranca más abajo por el borde derecho y termina más a la derecha
-        const P = [
-          [W * (1.04 + azar() * .05), H * (.03 + k * .055 + azar() * .02)],
-          [W * (.84 - azar() * .1), H * (.02 + k * .03 + azar() * .08)],
-          [W * (.7 + azar() * .1), H * (.3 + k * .03 + azar() * .1)],
-          [W * (.3 + k * .075 + azar() * .04), H * (.38 + k * .02 + azar() * .05)],
-        ];
-        const punto = (t) => {
-          const u = 1 - t;
-          return [0, 1].map((e) => u ** 3 * P[0][e] + 3 * u * u * t * P[1][e] + 3 * u * t * t * P[2][e] + t ** 3 * P[3][e]);
-        };
-        const anchoMax = Math.min(W, H) * (.05 + azar() * .04), fase = azar() * 6.28;
-        const izq = [], der = [], n = 110;
-        for (let i = 0; i <= n; i++) {
-          const t = i / n, [x, y] = punto(t), [x2, y2] = punto(Math.min(1, t + .01)), [x1, y1] = punto(Math.max(0, t - .01));
-          const dx = x2 - x1, dy = y2 - y1, dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl;
-          const w = anchoMax * Math.sin(Math.PI * t) ** .6 * (1 + .28 * Math.sin(t * 9 + fase)) + azar() * .6;
-          izq.push([x + nx * w, y + ny * w]); der.push([x - nx * w, y - ny * w]);
-        }
-        cm.setTransform(dpr, 0, 0, dpr, 0, 0);
-        cm.clearRect(0, 0, W, H);
-        cm.beginPath();
-        izq.forEach(([x, y], i) => (i ? cm.lineTo(x, y) : cm.moveTo(x, y)));
-        der.reverse().forEach(([x, y]) => cm.lineTo(x, y));
-        cm.closePath(); cm.fillStyle = '#000'; cm.fill();
-        // Lavado transparente
-        cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
-        cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
-        cl.globalCompositeOperation = 'source-in'; cl.fillStyle = rgba(color, .55); cl.fillRect(0, 0, PW, PH);
-        // Borde: el pigmento se junta al secarse
-        cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
-        cb.drawImage(mascara, 0, 0);
-        cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
-        cb.globalCompositeOperation = 'source-in'; cb.fillStyle = rgba(color, .4); cb.fillRect(0, 0, PW, PH);
-        cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
-        // Grumos
-        cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
-        cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
-        ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(lavado, 0, 0);
-      });
-      ctx.globalCompositeOperation = 'source-over';
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
+      const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
+      PIGMENTOS_VIVOS.forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
     };
     new ResizeObserver(pintar).observe(lienzo);
   }
 }
+
+/* ---------- Naturaleza: el sendero se pinta a medida que se baja ---------- */
+// Los pigmentos cálidos van cambiando de arriba abajo, como las tierras del viaje.
+// Más cargados que en las cintas: sobre el papel claro, el lavado solo se pierde.
+const PIGMENTOS_SENDERO = [0, 1, 3, 6].map((i) => PIGMENTOS_VIVOS[i]);
+const degradeDePigmentos = (a, ctx) => {
+  const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
+  PIGMENTOS_SENDERO.forEach((c, i, todos) => g.addColorStop(i / (todos.length - 1), rgba(c, Math.min(1, a * 1.5))));
+  return g;
+};
+
+// Eje, anchos y acuarela completa del sendero; después se muestra de a tramos
+function trazoDelSendero(huella, W, H) {
+  const dpr = Math.min(devicePixelRatio || 1, 1.5), n = 480, azar = semilla(21);
+  const total = huella.getTotalLength();
+  // La huella está dibujada en un cuadrado de 100 × 100 que se estira al tamaño del sendero
+  const eje = Array.from({ length: n + 1 }, (_, i) => {
+    const q = huella.getPointAtLength(total * i / n);
+    return [q.x * W / 100, q.y * H / 100];
+  });
+  const base = clamp(W * .017, 8, 19), fase = azar() * 6.28;
+  const anchos = eje.map((_, i) => base * clamp(Math.min(i / n / .03, (1 - i / n) / .05)) ** .6 * (1 + .3 * Math.sin(i / n * 26 + fase)) + azar() * .5);
+  let suma = 0;
+  const largos = eje.map(([x, y], i) => (suma += i ? Math.hypot(x - eje[i - 1][0], y - eje[i - 1][1]) : 0));
+  const completa = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
+  pincel(completa.width, completa.height, dpr)(silueta(eje, (i) => anchos[i]), degradeDePigmentos, completa.getContext('2d'));
+  return { eje, anchos, largos, completa, dpr };
+}
+
+// Muestra la acuarela hasta el punto k, con la punta redonda del pincel
+function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, completa.width, completa.height);
+  if (k < 1) return;
+  const margen = (i) => anchos[i] * 1.3 + 3; // cubre el borde difuminado del lavado
+  const [x, y] = eje[k];
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#000';
+  trazar(ctx, silueta(eje.slice(0, k + 1), margen)); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, margen(k), 0, Math.PI * 2); ctx.fill();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-in'; ctx.drawImage(completa, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+}
+{
+  const sendero = document.querySelector('.sendero');
+  const lienzo = sendero?.querySelector('.sendero__pincelada');
+  const huella = sendero?.querySelector('.sendero__huella path');
+  if (lienzo && huella) {
+    const LINEA = .75; // la punta del pincel acompaña esta altura de la pantalla
+    let trazo = null, mostrado = -1;
+    const avanzar = () => {
+      if (!trazo) return;
+      const r = sendero.getBoundingClientRect(), fin = trazo.largos.at(-1);
+      const p = reducido ? 1 : clamp((innerHeight * LINEA - r.top) / r.height);
+      const k = p ? trazo.largos.findIndex((l) => l >= p * fin) : -1;
+      if (k === mostrado) return;
+      mostrado = k;
+      mostrarTrazo(lienzo.getContext('2d'), trazo, k);
+    };
+    new ResizeObserver(() => {
+      if (!sendero.clientWidth || !sendero.clientHeight) return;
+      trazo = trazoDelSendero(huella, sendero.clientWidth, sendero.clientHeight);
+      lienzo.width = trazo.completa.width; lienzo.height = trazo.completa.height;
+      mostrado = -1; avanzar();
+    }).observe(sendero);
+    sendero.dataset.pincelada = '';
+    alScrollear(avanzar);
+  }
+}
+
+/* ---------- WhatsApp: un solo número para todos los botones ---------- */
+const WHATSAPP = '5491100000000'; // TODO: número ficticio hasta tener el de Dafne
+document.querySelectorAll('[data-whatsapp]').forEach((a) => {
+  a.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(a.dataset.whatsapp)}`;
+});
 
 /* ---------- Modo edición ----------
    Solo para quien puede editar este link. Los cambios (textos, fotos y tamaños) se guardan en la

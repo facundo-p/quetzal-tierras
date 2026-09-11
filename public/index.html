@@ -34,6 +34,10 @@
       <text x="112" y="72" text-anchor="middle" font-family="Sacramento, 'Brush Script MT', cursive" font-size="58" fill="currentColor">Quetzal</text>
       <text x="170" y="91" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-size="11" letter-spacing="1" fill="currentColor">Daf.arte</text>
     </symbol>
+    <!-- Íconos de contacto -->
+    <symbol id="icono-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r=".5" fill="currentColor"/></g></symbol>
+    <symbol id="icono-correo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.6 6.6 8.4 6.4 8.4-6.4"/></g></symbol>
+    <symbol id="icono-whatsapp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 11.8a8.6 8.6 0 0 1-12.7 7.6L3.4 20.6l1.3-4.3a8.6 8.6 0 1 1 15.9-4.5z"/><path d="M9.1 8.1c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.7l-.5.6c-.1.2-.1.4 0 .6.6 1 1.4 1.8 2.4 2.4.2.1.4.1.6 0l.6-.5c.2-.2.5-.2.7-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.3-1.4.4-2.2.2-2.6-.7-4.6-2.7-5.3-5.3-.2-.8-.1-1.6.3-2.1z"/></g></symbol>
   </svg>
 
   <!-- Testigo de suelo: navegación por estratos -->
@@ -78,6 +82,7 @@
           <svg class="sendero__huella" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M8 6 C 35 2, 62 12, 80 20 S 40 38, 26 46 S 55 62, 70 58 S 92 74, 74 84 S 40 96, 50 100" />
           </svg>
+          <canvas class="sendero__pincelada" aria-hidden="true"></canvas>
           <figure class="canto s1"><img data-ed-img="f03" src="img/cerro-estratos.jpg" alt="Cerro con franjas de tierra de distintos colores" loading="lazy" style="clip-path: url(#piedra-1)"></figure>
           <figure class="canto s2"><img data-ed-img="f04" src="img/campo-recoleccion.jpg" alt="Dafne agachada en un valle árido, juntando tierra" loading="lazy" style="clip-path: url(#piedra-2)"></figure>
           <figure class="canto s3"><img data-ed-img="f05" src="img/campo-mirador.jpg" alt="Dafne con mochila y bastón frente a un paisaje abierto" loading="lazy" style="clip-path: url(#piedra-3)"></figure>
@@ -131,7 +136,7 @@
       </div>
     </section>
 
-    <!-- 3. ESENCIA: muestras y frasco de levigado -->
+    <!-- 3. ESENCIA: muestras, frasco que decanta e invitación al taller -->
     <section class="estrato estrato--esencia" id="esencia" aria-labelledby="t-esencia">
       <span class="veta" aria-hidden="true"></span>
       <div class="estrato__cuerpo">
@@ -156,35 +161,9 @@
         </div>
 
         <div class="decantar">
-          <div class="texto decantar__a">
-            <h3 data-ed="t016">Desfragmentar</h3>
-            <p data-ed="t017">En el encuentro con el suelo podemos reconocer a través del tacto con qué nos encontramos, pero para entrar en profundidad hay pruebas simples que podemos hacer.</p>
-            <div class="deslizador" data-deslizador role="region" aria-roledescription="carrusel" aria-label="Cinco pruebas para reconocer un suelo">
-              <div class="deslizador__pista" tabindex="0">
-                <article class="deslizador__tarjeta" aria-label="Prueba 1 de 5"><span class="deslizador__num" aria-hidden="true">1</span><h4 data-ed="t018">Levigar</h4><p data-ed="t019">Poner en agua un trozo del mismo suelo, dejar que se hidrate y se desfragmente (revolver la misma). Cuando todo eso decante podemos ver las diferentes capas de materiales. Generalmente el pigmento queda en la arcilla, que es lo que usamos para hacer pinturas más “puras”.</p></article>
-                <article class="deslizador__tarjeta" aria-label="Prueba 2 de 5"><span class="deslizador__num" aria-hidden="true">2</span><h4 data-ed="t020">Lijar</h4><p data-ed="t021">Utilizar una lija y, en caso de tener alguna piedra o trozo más duro, raspar y ver si queda color en la lija.</p></article>
-                <article class="deslizador__tarjeta" aria-label="Prueba 3 de 5"><span class="deslizador__num" aria-hidden="true">3</span><h4 data-ed="t022">Mojar</h4><p data-ed="t023">Ver la pasta que se arma: ¿es cubritiva?, ¿pegajosa?, ¿cremosa? Esto nos da indicios clave.</p></article>
-                <article class="deslizador__tarjeta" aria-label="Prueba 4 de 5"><span class="deslizador__num" aria-hidden="true">4</span><h4 data-ed="t024">Hacer una bolita</h4><p data-ed="t025">Agarrar cantidad de suelo y hacer una bolita con las manos: si al secar queda dura, es arcilla; si se desintegra, contiene más arenas.</p></article>
-                <article class="deslizador__tarjeta" aria-label="Prueba 5 de 5"><span class="deslizador__num" aria-hidden="true">5</span><h4 data-ed="t026">Hacer una tira</h4><p data-ed="t027">Hacer una tira de unos 5 cm: si se deja estirar sin romperse, hay gran contenido de arcilla. Además así podemos ver, al secarse, la contracción y reducción de la misma.</p></article>
-              </div>
-              <div class="deslizador__controles">
-                <button class="deslizador__flecha" type="button" data-dir="-1" aria-label="Prueba anterior"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <div class="deslizador__puntos"></div>
-                <button class="deslizador__flecha" type="button" data-dir="1" aria-label="Prueba siguiente"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              </div>
-            </div>
-            <details class="despliegue">
-              <summary>Arenas, arcillas y limo</summary>
-              <div class="despliegue__cuerpo">
-                <p data-ed="t028">Dependiendo de la dureza del estrato de suelo podemos hacer diferentes procedimientos para extraer su pigmento, separando los componentes del mismo: arenas, arcillas y el limo.</p>
-                <p data-ed="t029">El limo es lo más difícil de separar ya que es de granulometría muy pequeña. Yo personalmente lo dejo, ya que extraerlo requiere perder mucha materia de pigmento.</p>
-              </div>
-            </details>
-          </div>
-
           <figure class="frasco">
-            <svg viewBox="0 0 352 330" role="img" aria-labelledby="frasco-titulo">
-              <title id="frasco-titulo">Frasco con agua y tierra. Al decantar, las partículas pesadas quedan abajo, el pigmento fino en la capa intermedia y la materia orgánica flota arriba.</title>
+            <svg viewBox="20 10 180 312" role="img" aria-labelledby="frasco-titulo">
+              <title id="frasco-titulo">Frasco con agua y tierra: al bajar la página, la tierra decanta en capas de colores.</title>
               <defs>
                 <clipPath id="agua"><path d="M36 80 H184 V290 Q184 306 168 306 H52 Q36 306 36 290 Z"/></clipPath>
               </defs>
@@ -200,91 +179,28 @@
               </g>
               <line x1="36" y1="80" x2="184" y2="80" class="frasco__superficie"/>
               <path d="M44 104 V274" class="frasco__brillo"/>
-              <g class="etiquetas">
-                <line x1="188" y1="85" x2="212" y2="85"/><text x="218" y="89">materia orgánica</text>
-                <line x1="188" y1="238" x2="212" y2="238"/><text x="218" y="242">pigmento fino</text>
-                <line x1="188" y1="284" x2="212" y2="284"/><text x="218" y="288">partículas pesadas</text>
-              </g>
             </svg>
-            <figcaption data-ed="t030">“Cuando todo eso decante podemos ver las diferentes capas de materiales.”</figcaption>
           </figure>
-
-          <div class="texto decantar__b">
-            <h3 data-ed="t031" id="levigar">Levigar</h3>
-            <p data-ed="t032">Una vez que la tierra llega a nuestras manos, pasamos por el proceso de levigar y separar la parte de granulometrías más gruesas, como las arenas, de la parte más fina, que es donde encontramos la mayor concentración de nuestros pigmentos: las arcillas.</p>
-            <details class="despliegue">
-              <summary>Cómo se filtra</summary>
-              <div class="despliegue__cuerpo">
-                <p data-ed="t033">Este proceso lleva un tiempo de calma, ya que hay que filtrar esta arcilla y separar la parte de restos orgánicos y partes sólidas. En este proceso el uso de filtros, como los de café, o telas con tramas de hilo bien finas, como las sábanas, nos pueden servir.</p>
-                <p data-ed="t034">El proceso consta en revolver esta materia y verter en el filtro el líquido con la materia más fina que está flotando en él. Del filtro debe salir agua transparente y quedar dentro de él la arcilla o pigmento. Dentro del recipiente queda solo la parte sólida y árida.</p>
-              </div>
-            </details>
-            <figure class="pegada proceso-foto">
-              <img data-ed-img="f19" src="img/proceso-decantacion.jpg" alt="Frascos con tierra decantando, un embudo con filtro de café lleno de arcilla, y pigmento mezclado con aglutinante sobre un vidrio junto a una moleta" loading="lazy">
-            </figure>
+          <div class="decantar__invitacion">
+            <h3 data-ed="t129">¿Te gustaría aprender a hacerlo?</h3>
+            <p data-ed="t130">Recolectar la tierra, decantarla y convertirla en pintura: todo el proceso lo comparto en talleres. Si te dan ganas de aprender, escribime.</p>
+            <a class="boton boton--claro boton--icono" href="#" target="_blank" rel="noopener" data-whatsapp="Hola Dafne, me interesa aprender a hacer pinturas con tierras."><svg class="icono" aria-hidden="true"><use href="#icono-whatsapp"/></svg>Escribime por WhatsApp</a>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. CREACIÓN: bitácora con fotos pegadas y caja de acuarelas -->
+    <!-- 4. CREACIÓN: fotos de bitácora y mapa de las tierras -->
     <section class="estrato estrato--creacion" id="creacion" aria-labelledby="t-creacion">
       <span class="veta" aria-hidden="true"></span>
       <div class="estrato__cuerpo">
         <h2 data-ed="t035" class="palabra" id="t-creacion">Creación</h2>
-        <div class="texto texto--lead revoque">
-          <div class="revoque__placa">
-          <h3 data-ed="t036">Las variedades de pinturas</h3>
-          <p data-ed="t037">Una vez extraído este pigmento, lo molemos y nos quedará un concentrado del mismo. A este pigmento podremos convertirlo en óleo, acuarelas, acrílicos, revoques, temples o el tipo de pintura experimental que elijamos, ya que la parte que hace a la pintura son los aglutinantes que elijamos.</p>
-          </div>
+        <div class="bitacora">
+          <figure class="pegada"><img data-ed-img="f20" src="img/aglutinante-frasco.jpg" alt="Mano sosteniendo un trozo de resina ámbar frente a una paleta de colores" loading="lazy"></figure>
+          <figure class="pegada"><img data-ed-img="f21" src="img/moliendo.jpg" alt="Dafne moliendo pigmento en un cuenco de barro" loading="lazy"></figure>
+          <figure class="pegada"><img data-ed-img="f22" src="img/pintando-azul.jpg" alt="Una mujer con guantes pintando con pigmento azul" loading="lazy"></figure>
         </div>
 
-        <ul class="formula formula--fichas">
-          <li><button class="ficha-giro" type="button" aria-pressed="false"><span class="ficha-giro__cara ficha-giro__frente"><span class="ficha-giro__termino">Pigmento</span><span class="ficha-giro__pista">Tocá para dar vuelta</span></span><span class="ficha-giro__cara ficha-giro__dorso"><span class="ficha-giro__termino">Pigmento</span><span class="ficha-giro__def">el color</span></span></button></li>
-          <li><button class="ficha-giro" type="button" aria-pressed="false"><span class="ficha-giro__cara ficha-giro__frente"><span class="ficha-giro__termino">Aglutinante</span><span class="ficha-giro__pista">Tocá para dar vuelta</span></span><span class="ficha-giro__cara ficha-giro__dorso"><span class="ficha-giro__termino">Aglutinante</span><span class="ficha-giro__def">lo que sostiene y pega ese color</span></span></button></li>
-          <li><button class="ficha-giro" type="button" aria-pressed="false"><span class="ficha-giro__cara ficha-giro__frente"><span class="ficha-giro__termino">Agua o solvente</span><span class="ficha-giro__pista">Tocá para dar vuelta</span></span><span class="ficha-giro__cara ficha-giro__dorso"><span class="ficha-giro__termino">Agua o solvente</span><span class="ficha-giro__def">lo que permite trabajarlo y distribuirlo</span></span></button></li>
-        </ul>
-
-        <div class="dos-columnas">
-          <div class="texto">
-            <details class="despliegue">
-              <summary>¿Qué es un aglutinante?</summary>
-              <div class="despliegue__cuerpo">
-                <p data-ed="t038">Un aglutinante es una sustancia que sirve para unir partículas y hacer que queden adheridas entre sí. En arte, es lo que permite que un pigmento en polvo se convierta en una pintura que pueda aplicarse sobre una superficie.</p>
-                <p data-ed="t039">El pigmento aporta el color, mientras que el aglutinante hace que ese pigmento pueda adherirse al papel y no quede simplemente como polvo.</p>
-              </div>
-            </details>
-            <h3 data-ed="t040">Algunos aglutinantes usados en arte</h3>
-            <div data-chips>
-              <div class="chips" role="group" aria-label="Aglutinantes">
-                <button class="chip" type="button" aria-pressed="false" data-uso="acuarelas y gouache">Goma arábiga</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="óleos">Aceite de lino</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="algunas técnicas tradicionales y preparación de soportes">Cola animal</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="pinturas al temple">Caseína</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="algunas pinturas y técnicas tradicionales">Almidón</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="puede utilizarse como aglutinante en determinadas preparaciones">Metilcelulosa</button>
-                <button class="chip" type="button" aria-pressed="false" data-uso="algunas técnicas naturales y experimentales">Mucílagos vegetales o tuna</button>
-              </div>
-              <p class="chips__uso" aria-live="polite"></p>
-            </div>
-<ul class="aglutinantes aglutinantes--completo">
-              <li><span>Goma arábiga</span><span>acuarelas y gouache</span></li>
-              <li><span>Aceite de lino</span><span>óleos</span></li>
-              <li><span>Cola animal</span><span>algunas técnicas tradicionales y preparación de soportes</span></li>
-              <li><span>Caseína</span><span>pinturas al temple</span></li>
-              <li><span>Almidón</span><span>algunas pinturas y técnicas tradicionales</span></li>
-              <li><span>Metilcelulosa</span><span>puede utilizarse como aglutinante en determinadas preparaciones</span></li>
-              <li><span>Mucílagos vegetales o tuna</span><span>algunas técnicas naturales y experimentales</span></li>
-            </ul>
-          </div>
-          <div class="bitacora">
-            <figure class="pegada"><img data-ed-img="f20" src="img/aglutinante-frasco.jpg" alt="Mano sosteniendo un trozo de resina ámbar frente a una paleta de colores" loading="lazy"></figure>
-            <figure class="pegada"><img data-ed-img="f21" src="img/moliendo.jpg" alt="Dafne moliendo pigmento en un cuenco de barro" loading="lazy"></figure>
-            <figure class="pegada"><img data-ed-img="f22" src="img/pintando-azul.jpg" alt="Una mujer con guantes pintando con pigmento azul" loading="lazy"></figure>
-          </div>
-        </div>
-
-        <!-- Caja de acuarelas: colores tomados de las fotos -->
         <!-- De dónde vienen estas tierras: los puntos salen de las pastillas del taller (data-provincia) -->
         <div class="origen-tierras">
           <div class="origen-tierras__lado">
@@ -333,64 +249,6 @@
           </figure>
         </div>
 
-        <div class="receta">
-          <h3 data-ed="t044">En el caso de las acuarelas</h3>
-          <div class="pasos-tabs" data-pasos>
-            <div class="pasos-tabs__lista" role="tablist" aria-label="Pasos para hacer acuarelas">
-              <button role="tab" type="button" id="paso-tab-1" aria-controls="paso-1" aria-selected="true"><span>1</span>Preparar la tierra</button>
-              <button role="tab" type="button" id="paso-tab-2" aria-controls="paso-2" aria-selected="false"><span>2</span>Preparar el aglutinante</button>
-              <button role="tab" type="button" id="paso-tab-3" aria-controls="paso-3" aria-selected="false"><span>3</span>Mezclar pigmento y aglutinante</button>
-              <button role="tab" type="button" id="paso-tab-4" aria-controls="paso-4" aria-selected="false"><span>4</span>Hacer la pastilla</button>
-            </div>
-            <div class="pasos-tabs__panel es-actual" role="tabpanel" id="paso-1" aria-labelledby="paso-tab-1">
-            <h4 data-ed="t045">Preparar la tierra</h4>
-            <p data-ed="t046">No conviene poner la tierra directamente en la mezcla.</p>
-            <ul>
-              <li>Secá completamente la tierra.</li>
-              <li>Triturala y tamizala para eliminar piedritas, raíces y partículas grandes.</li>
-              <li>Ponela en un frasco con agua y agitá.</li>
-              <li>Dejá reposar y observá cómo se separa: partículas pesadas abajo, pigmento fino en la capa intermedia, materia orgánica y flotantes arriba.</li>
-              <li>Retirá cuidadosamente la fracción fina y repetí el lavado varias veces.</li>
-              <li>Dejá sedimentar, eliminá el agua y secá nuevamente el pigmento.</li>
-            </ul>
-            <p data-ed="t047">Esto es especialmente importante con tus tierras porque así podés obtener un pigmento mucho más limpio y fino.</p>
-              <button class="boton pasos-tabs__sig" type="button" data-siguiente>Siguiente paso: Preparar el aglutinante</button>
-            </div>
-            <div class="pasos-tabs__panel" role="tabpanel" id="paso-2" aria-labelledby="paso-tab-2">
-            <h4 data-ed="t048">Preparar el aglutinante</h4>
-            <p data-ed="t049">Para acuarela tradicional, el más práctico es la goma arábiga. Una base sencilla para experimentar:</p>
-            <ul>
-              <li>10 g de goma arábiga</li>
-              <li>10–15 g de agua destilada</li>
-              <li>unas gotas de glicerina</li>
-              <li>opcional: una pequeña cantidad de miel</li>
-            </ul>
-            <p data-ed="t050">La glicerina y la miel ayudan a que la acuarela no quede demasiado dura y vuelva a activarse con agua. No hace falta que empieces con una receta perfecta: en pigmentos naturales cada tierra se comporta distinto.</p>
-              <button class="boton pasos-tabs__sig" type="button" data-siguiente>Siguiente paso: Mezclar pigmento y aglutinante</button>
-            </div>
-            <div class="pasos-tabs__panel" role="tabpanel" id="paso-3" aria-labelledby="paso-tab-3">
-            <h4 data-ed="t051">Mezclar pigmento y aglutinante</h4>
-            <p data-ed="t052">Acá está lo lindo del laboratorio. Poné una pequeña cantidad de pigmento sobre una superficie lisa y agregá muy poco aglutinante. Mezclá y molé con una espátula o una moleta hasta conseguir una pasta homogénea.</p>
-            <p data-ed="t053">La proporción no es fija porque depende muchísimo del pigmento. Una tierra arcillosa puede necesitar bastante menos aglutinante que un pigmento muy arenoso.</p>
-            <p data-ed="t054">La textura que buscás es aproximadamente la de una pasta cremosa, sin grumos y sin que quede excesivamente líquida.</p>
-              <button class="boton pasos-tabs__sig" type="button" data-siguiente>Siguiente paso: Hacer la pastilla</button>
-            </div>
-            <div class="pasos-tabs__panel" role="tabpanel" id="paso-4" aria-labelledby="paso-tab-4">
-            <h4 data-ed="t055">Hacer la pastilla</h4>
-            <p data-ed="t056">Podés colocar la pasta en una media pastilla o godet y dejarla secar. Cuando esté seca, probala con un pincel húmedo.</p>
-            <table class="diagnostico">
-              <caption>Si la pastilla…</caption>
-              <tbody>
-                <tr><th scope="row">se desprende como polvo</th><td>necesita más aglutinante.</td></tr>
-                <tr><th scope="row">queda brillante o plástica</th><td>probablemente tiene demasiado aglutinante.</td></tr>
-                <tr><th scope="row">se activa muy fácilmente y pinta bien</th><td>vas bastante bien.</td></tr>
-                <tr><th scope="row">se agrieta mucho</th><td>hay que ajustar la fórmula.</td></tr>
-                <tr><th scope="row">queda muy dura y cuesta activarla</th><td>puede necesitar algo más de humectante.</td></tr>
-              </tbody>
-            </table>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -522,9 +380,9 @@
         <p data-ed="t122">Para muestras, encargos o colaboraciones, escribime.</p>
         <!-- TODO: completar con los datos reales de contacto -->
         <ul class="contacto__links">
-          <li><a href="#" data-pendiente>Instagram</a></li>
-          <li><a href="#" data-pendiente>Correo</a></li>
-          <li><a href="#" data-pendiente>WhatsApp</a></li>
+          <li><a href="#" data-pendiente><svg class="icono" aria-hidden="true"><use href="#icono-instagram"/></svg>Instagram</a></li>
+          <li><a href="#" data-pendiente><svg class="icono" aria-hidden="true"><use href="#icono-correo"/></svg>Correo</a></li>
+          <li><a href="#" target="_blank" rel="noopener" data-whatsapp="Hola Dafne, vi tu web y quería escribirte."><svg class="icono" aria-hidden="true"><use href="#icono-whatsapp"/></svg>WhatsApp</a></li>
         </ul>
         <svg class="logo logo--pie" viewBox="0 0 220 96" role="img" aria-label="Quetzal, Daf.arte"><use href="#logo-quetzal"/></svg>
         <p data-ed="t123" class="pie">Quetzal · Dafne Ferreyra, 2026</p>
