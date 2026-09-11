@@ -208,6 +208,9 @@ a { color: inherit; }
 /* La pincelada reemplaza a la huella punteada cuando hay JS */
 .sendero__pincelada { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .sendero[data-pincelada] .sendero__huella { visibility: hidden; }
+/* Con la pincelada, cada foto aparece cuando el trazo llega a ella */
+.sendero[data-pincelada] .canto { transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
+.sendero[data-pincelada] .canto:not([data-visible]) { opacity: 0; transform: translateY(1.5rem) scale(.94); }
 .s1 { grid-column: 1 / 8; aspect-ratio: 16 / 10; }
 .s2 { grid-column: 8 / 13; aspect-ratio: 3 / 4; margin-top: 5rem; }
 .s3 { grid-column: 2 / 6; aspect-ratio: 3 / 4; margin-top: -4rem; }
@@ -587,7 +590,7 @@ a { color: inherit; }
   .testigo a { animation: none; }
   .decantar { height: auto; }
   .decantar__escena { position: static; height: auto; }
-  .testigo li, .memoria img, .cuadro, .pastilla__color, .pin, .mapa__relleno use { transition: none; }
+  .testigo li, .memoria img, .cuadro, .pastilla__color, .pin, .mapa__relleno use, .sendero .canto { transition: none; }
 }
 
 /* ---------- Responsive ---------- */
@@ -789,7 +792,7 @@ a { color: inherit; }
 .estrato::after {
   content: ""; position: absolute; left: 0; right: 0; top: -39px; bottom: 0; z-index: 0; pointer-events: none;
   background: var(--mosaico) 0 0 / 800px auto repeat;
-  mix-blend-mode: soft-light; opacity: 0;
+  mix-blend-mode: soft-light; opacity: var(--fondo-textura, 0);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
 }
@@ -805,24 +808,26 @@ a { color: inherit; }
 .testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); }
 
 /* Sutil: el testigo de suelo y la banda de la portada */
-:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .testigo a { background-image: var(--tex-nav); background-size: cover; background-position: center; background-blend-mode: soft-light; }
-:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .testigo a[aria-current] { background-image: var(--tex-actual, var(--tex-nav)); }
-:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
+:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .testigo a { background-image: var(--tex-nav); background-size: cover; background-position: center; background-blend-mode: soft-light; }
+:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .testigo a[aria-current] { background-image: var(--tex-actual, var(--tex-nav)); }
+:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
 
-/* Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
-:root:is([data-texturas="2"], [data-texturas="3"]) .palabra, :root:is([data-texturas="2"], [data-texturas="3"]) .titulo-seccion {
+/* Suave y Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
+:root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .palabra, :root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .titulo-seccion {
   background-image: linear-gradient(var(--velo), var(--velo)), var(--tex);
   background-size: cover; background-position: center;
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-:root:is([data-texturas="2"], [data-texturas="3"]) .estrato::after { opacity: .5; }
-:root:is([data-texturas="2"], [data-texturas="3"]) .pastilla__color {
+/* Fondo de las secciones: Suave es un intermedio entre Sutil (sin fondo) y Media */
+:root[data-texturas="1.5"] { --fondo-textura: .25; }
+:root[data-texturas="2"] { --fondo-textura: .5; }
+:root[data-texturas="3"] { --fondo-textura: 1; }
+:root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .pastilla__color {
   background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
 
 /* Intensa: + fondos con la textura completa y la portada revocada */
-:root[data-texturas="3"] .estrato::after { opacity: 1; }
 :root[data-texturas="3"] .portada { background-image: url("img/texturas/ocre-y-cal-mosaico.jpg"); background-size: 800px auto; background-blend-mode: soft-light; }
 
 @media (max-width: 760px) {
@@ -864,7 +869,7 @@ a { color: inherit; }
 .estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: url("img/texturas/tierra-agrietada.jpg"); }
 .estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: url("img/texturas/ocre-y-cal.jpg"); }
 .estrato--arte > .veta { --veta-tex: url("img/texturas/revoque-rojo.jpg"); }
-:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .veta { background: var(--veta-tex) center / 560px auto; }
+:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .veta { background: var(--veta-tex) center / 560px auto; }
 
 /* ---------- Portada: cintas de acuarela ---------- */
 .cintas {
@@ -896,7 +901,7 @@ a { color: inherit; }
   color: #DCC48A; text-align: center; overflow-x: clip;
   padding: clamp(6rem, 12vw, 9rem) 0;
 }
-:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .estrato--cita::after { opacity: .75; }
+:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .estrato--cita::after { opacity: .75; }
 .cita-grande { margin: 0 auto; max-width: 25em; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.4vw, 2.8rem); line-height: 1.22; text-wrap: balance; }
 .cita-grande p { margin: 0; }
 .estrato--roca { overflow-x: clip; }

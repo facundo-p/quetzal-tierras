@@ -482,7 +482,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         ayuda: 'Seco: poca agua; las cerdas se cortan y dejan ver el grano del papel.' },
     };
     let color = colorDe(pastillas[0]), pincel = PINCELES.aguada, factorGrosor = 1;
-    let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0;
+    let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0, estela = null;
     const patrones = {};
 
     const elegirColor = (p) => {
@@ -571,6 +571,28 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       ampliar(x, y, r * 2);
     };
 
+    // Al levantar el pincel seco, cada cerda se despega en otro momento y se queda sin pintura:
+    // la punta queda deshilachada en vez de cortada.
+    const levantarCerdas = ({ x, y, ux, uy, r }) => {
+      const nx = -uy, ny = ux, TRAMOS = 6;
+      const junta = (t) => 1 - t * .35; // al despegarse, las cerdas se juntan
+      cMasc.lineCap = 'butt';
+      for (const c of cerdas) {
+        const largo = r * (.3 + Math.random() * 1.7) * (1 - Math.abs(c.o) * .5); // las del centro llegan más lejos
+        for (let i = 0; i < TRAMOS; i++) {
+          const t0 = i / TRAMOS, t1 = (i + 1) / TRAMOS;
+          cMasc.globalAlpha = c.a * (1 - t1);
+          cMasc.lineWidth = c.w * (1 - t0 * .5);
+          cMasc.beginPath();
+          cMasc.moveTo(x + ux * largo * t0 + nx * c.o * r * junta(t0), y + uy * largo * t0 + ny * c.o * r * junta(t0));
+          cMasc.lineTo(x + ux * largo * t1 + nx * c.o * r * junta(t1), y + uy * largo * t1 + ny * c.o * r * junta(t1));
+          cMasc.stroke();
+        }
+      }
+      cMasc.globalAlpha = 1;
+      ampliar(x + ux * r * 2, y + uy * r * 2, r * 2);
+    };
+
     // Revela la pincelada en curso como acuarela y la muestra sobre lo ya pintado
     const render = () => {
       pendiente = false;
@@ -652,6 +674,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       [mascara, lavado, borde].forEach(vaciar);
       caja = null;
       recorrido = 0;
+      estela = null;
       const n = 44;
       cerdas = Array.from({ length: n }, (_, i) => ({ o: -1 + (2 * (i + Math.random() * .8)) / n, w: 1.2 + Math.random() * 2.4, a: .45 + Math.random() * .55 }));
       ultimo = punto(e);
@@ -670,12 +693,14 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const n = Math.max(1, Math.ceil(d / paso));
       for (let i = 1; i <= n; i++) estampar(ultimo.x + (dx * i) / n, ultimo.y + (dy * i) / n, r, dx / n, dy / n);
       ultimo = q;
+      estela = { x: q.x, y: q.y, ux: dx / d, uy: dy / d, r };
       pedir();
     });
     const soltar = () => {
       if (!pintando) return;
       pintando = false;
       ultimo = null;
+      if (pincel.forma === 'cerdas' && estela) levantarCerdas(estela);
       fijar();
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => lienzo.addEventListener(t, soltar));
@@ -946,6 +971,17 @@ function trazoDelSendero(huella, W, H) {
   return { eje, anchos, largos, completa, dpr };
 }
 
+// Punto del eje desde el que se ve cada foto: el más cercano a su centro, un poco antes
+function umbralesDeFotos(cantos, eje, anticipo) {
+  const distancia = (i, cx, cy) => Math.hypot(eje[i][0] - cx, eje[i][1] - cy);
+  return cantos.map((c) => {
+    const cx = c.offsetLeft + c.offsetWidth / 2, cy = c.offsetTop + c.offsetHeight / 2;
+    let cerca = 0;
+    for (let i = 1; i < eje.length; i++) if (distancia(i, cx, cy) < distancia(cerca, cx, cy)) cerca = i;
+    return Math.max(0, cerca - anticipo);
+  });
+}
+
 // Muestra la acuarela hasta el punto k, con la punta redonda del pincel
 function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -967,7 +1003,9 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
   const huella = sendero?.querySelector('.sendero__huella path');
   if (lienzo && huella) {
     const LINEA = .75; // el trazo avanza a medida que el sendero cruza esta altura de la pantalla
-    let trazo = null, mostrado = -1;
+    const ANTICIPO = 25; // puntos del eje: la foto aparece un poco antes de que llegue la punta
+    const cantos = [...sendero.querySelectorAll('.canto')];
+    let trazo = null, umbrales = [], mostrado = -1;
     const avanzar = () => {
       if (!trazo) return;
       const r = sendero.getBoundingClientRect(), fin = trazo.largos.at(-1);
@@ -976,10 +1014,12 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
       if (k === mostrado) return;
       mostrado = k;
       mostrarTrazo(lienzo.getContext('2d'), trazo, k);
+      cantos.forEach((c, i) => c.toggleAttribute('data-visible', k >= umbrales[i]));
     };
     new ResizeObserver(() => {
       if (!sendero.clientWidth || !sendero.clientHeight) return;
       trazo = trazoDelSendero(huella, sendero.clientWidth, sendero.clientHeight);
+      umbrales = umbralesDeFotos(cantos, trazo.eje, ANTICIPO);
       lienzo.width = trazo.completa.width; lienzo.height = trazo.completa.height;
       mostrado = -1; avanzar();
     }).observe(sendero);

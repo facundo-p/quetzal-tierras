@@ -38,7 +38,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 
 - **Mapa de tierras:** cada color de la paleta tiene un punto en su provincia. Al tocarlo se ven la foto y la mancha de acuarela del pigmento.
 - **Taller "Pintá con estas tierras":** una cajita de acuarelas y un papel para pintar con el dedo o el mouse. Tiene 3 grosores, deshacer, descarga en PNG y compartir.
-- **Sendero de Naturaleza:** una pincelada de acuarela que se pinta mientras se baja la página. El recorrido sale de la huella punteada (`.sendero__huella`), que queda como respaldo sin JS.
+- **Sendero de Naturaleza:** una pincelada de acuarela que se pinta mientras se baja la página, y cada foto aparece cuando el trazo llega a ella. El recorrido sale de la huella punteada (`.sendero__huella`), que queda como respaldo sin JS.
 - **Frasco de Esencia:** la escena queda fija una pantalla mientras el scroll lo decanta (`--recorrido-frasco`). Al lado está la invitación al taller por WhatsApp.
 - **Testigo (pestañas de las secciones):** la pestaña actual crece, toma el color y la textura de la sección y se funde con ella; las demás se atenúan.
 - **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `script.js`.
