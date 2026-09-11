@@ -1034,11 +1034,12 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
 }
 
 /* ---------- Textos destacados sobre una zona pintada con acuarela ----------
-   El elemento lleva data-acuarela="<pigmento>" (una clave de PIGMENTOS_VIVOS). La pintura va de fondo,
+   El elemento lleva data-acuarela="<pigmento>" (una clave de PIGMENTOS_VIVOS) y, sobre fondos oscuros,
+   data-acuarela-cargada. La pintura va de fondo,
    en ::before, así el texto sigue siendo editable y no se guarda el lienzo con él. */
 // Una pincelada horizontal de lado a lado, con las puntas romas y desparejas
 function pinceladaHorizontal(W, alto, y, azar) {
-  const x0 = W * (.01 + azar() * .04), x1 = W * (.95 + azar() * .04), n = 60;
+  const x0 = W * (.005 + azar() * .02), x1 = W * (.975 + azar() * .02), n = 60;
   const fase = azar() * 6.28, inclinacion = (azar() - .5) * alto * .12;
   const eje = Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n;
@@ -1046,26 +1047,28 @@ function pinceladaHorizontal(W, alto, y, azar) {
   });
   return silueta(eje, (i) => {
     const t = i / n;
-    return alto * .72 * Math.min(1, t / .04, (1 - t) / .06) ** .5 * (1 + .1 * Math.sin(t * 13 + fase)) + azar();
+    return alto * .72 * Math.min(1, t / .03, (1 - t) / .04) ** .5 * (1 + .1 * Math.sin(t * 13 + fase)) + azar();
   });
 }
 // Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto, pintadas de una pasada.
 // Arriba y abajo queda un margen de .3 filas para que las puntas no se corten.
-function zonaPintada(W, H, color, s, altoPincelada) {
+function zonaPintada(W, H, color, s, altoPincelada, carga = 1) {
   const dpr = densidad(DENSIDAD_MAX), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
   const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
   const filas = Math.max(1, Math.round(H / altoPincelada)), alto = H / (filas + .6), margen = alto * .3;
   const pinceladas = Array.from({ length: filas }, (_, f) => pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar));
-  pintar(pinceladas, (a) => rgba(color, a), ctx);
+  pintar(pinceladas, (a) => rgba(color, Math.min(1, a * carga)), ctx);
   return lienzo;
 }
 {
-  const ALTO_PINCELADA = 64; // px: cada pincelada cubre unas dos líneas de texto
+  const ALTO_PINCELADA = 48; // px: una pincelada cada línea y media de texto, así ninguna línea queda en una punta
+  const CARGA_FONDO_OSCURO = 1.6; // más pigmento sobre fondos oscuros, para que el texto oscuro se lea
   const destacados = [...document.querySelectorAll('[data-acuarela]')];
   const pintarZona = (el) => {
     if (!el.offsetWidth || !el.offsetHeight) return;
     const color = PIGMENTOS_VIVOS[el.dataset.acuarela] ?? PIGMENTOS_VIVOS.ocre;
-    const lienzo = zonaPintada(el.offsetWidth, el.offsetHeight, color, 30 + destacados.indexOf(el), ALTO_PINCELADA);
+    const carga = el.hasAttribute('data-acuarela-cargada') ? CARGA_FONDO_OSCURO : 1;
+    const lienzo = zonaPintada(el.offsetWidth, el.offsetHeight, color, 30 + destacados.indexOf(el), ALTO_PINCELADA, carga);
     el.style.setProperty('--acuarela', `url(${lienzo.toDataURL()})`);
   };
   // Se pinta de izquierda a derecha la primera vez que el texto entra en pantalla

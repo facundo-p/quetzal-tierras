@@ -211,7 +211,9 @@ a { color: inherit; }
 .sendero[data-pincelada] .sendero__huella { visibility: hidden; }
 
 /* Texto destacado sobre una zona pintada con acuarela (la pinta script.js en --acuarela) */
-[data-acuarela] { --acuarela-aire: .75rem; position: relative; isolation: isolate; padding: .45rem var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
+[data-acuarela] { --acuarela-aire: 1rem; position: relative; isolation: isolate; width: fit-content; padding: .45rem var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
+/* En secciones oscuras la pintura va cargada (script.js) y el texto pasa a oscuro para leerse */
+[data-acuarela-cargada] { color: var(--tinta); }
 [data-acuarela]::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: var(--acuarela) 0 0 / 100% 100% no-repeat;
@@ -337,8 +339,9 @@ a { color: inherit; }
 .frasco__vidrio { fill: color-mix(in srgb, var(--hueso) 6%, transparent); stroke: color-mix(in srgb, var(--hueso) 65%, transparent); stroke-width: 2; }
 .frasco__superficie { stroke: color-mix(in srgb, var(--hueso) 55%, transparent); stroke-width: 1; }
 .frasco__brillo { stroke: var(--hueso); stroke-opacity: .22; stroke-width: 5; stroke-linecap: round; fill: none; }
-.decantar__invitacion h3 { margin-top: 0; }
-.decantar__invitacion p { margin: 0 0 1.5rem; font-size: 1.1875rem; }
+/* Invitaciones (taller, kit): título, una frase y el botón a WhatsApp */
+.invitacion h3 { margin-top: 0; }
+.invitacion p { margin: 0 0 1.5rem; font-size: 1.1875rem; }
 
 /* ---------- Creación: bitácora ---------- */
 .bitacora {
@@ -582,6 +585,7 @@ a { color: inherit; }
 .contacto { display: grid; grid-template-columns: minmax(0, 18rem) 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: end; }
 .canto--contacto { aspect-ratio: 4 / 5; }
 .contacto h2 { font-family: var(--display); font-weight: 800; font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1; margin-bottom: 1rem; }
+.contacto__frase { font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.4; }
 .contacto__links { list-style: none; padding: 0; margin: 2rem 0 3rem; display: flex; flex-wrap: wrap; gap: 1.25rem 2.25rem; }
 .contacto__links a {
   display: grid; justify-items: center; gap: .6rem;
@@ -791,6 +795,12 @@ a { color: inherit; }
 
 /* ---------- Portada y taller: agregados ---------- */
 .lema { margin: .5rem 0 0 var(--margen); font-size: .75rem; letter-spacing: .28em; text-transform: uppercase; opacity: .75; }
+.kit {
+  display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 30rem);
+  justify-content: center; align-items: center;
+  gap: clamp(2rem, 6vw, 5rem); margin-top: clamp(4rem, 8vw, 6rem);
+}
+.kit__foto { margin: 0; }
 .taller__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .taller__cabeza .pegada { margin: 0; width: 100%; transform: rotate(2.5deg); }
 .papel__botones { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -855,6 +865,8 @@ a { color: inherit; }
 
 @media (max-width: 760px) {
   .taller__cabeza { grid-template-columns: 1fr; }
+  .kit { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .kit__foto { max-width: 15rem; }
   .taller__cabeza .pegada { max-width: 13rem; }
   .despliegue--obras > summary { font-size: 1.5rem; }
 }
