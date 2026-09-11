@@ -1,4 +1,43 @@
 {
   "ultimaPublicada": null,
-  "versiones": []
+  "versiones": [
+    {
+      "version": "0.2.0",
+      "fecha": "2026-09-11",
+      "novedades": [
+        {
+          "titulo": "Textos más livianos",
+          "comoProbar": "Recorré Esencia y Creación: quedaron tus textos sobre tu búsqueda y las fotos. La explicación del proceso se guarda para el taller."
+        },
+        {
+          "titulo": "Invitación a tu taller",
+          "comoProbar": "En Esencia, al lado del frasco, está el botón «Escribime por WhatsApp». Por ahora abre un número de prueba."
+        },
+        {
+          "titulo": "El frasco decanta mientras bajás",
+          "comoProbar": "Bajá hasta el frasco: la página se frena y la tierra se va asentando en capas a medida que seguís bajando."
+        },
+        {
+          "titulo": "Un camino que se pinta solo",
+          "comoProbar": "En Naturaleza, bajá entre las fotos del viaje: el camino que las une se va pintando con acuarela."
+        },
+        {
+          "titulo": "Pestañas de las secciones renovadas",
+          "comoProbar": "Mirá las pestañas del costado (arriba en el celular): la de la sección en la que estás se agranda y se funde con el fondo. En «Ajustes de prueba» podés elegir borde desgarrado o redondeado."
+        },
+        {
+          "titulo": "Las tierras del mapa en el celular",
+          "comoProbar": "Desde el celular, tocá un punto del mapa: se abre la cartilla con la foto y la mancha de color, igual que en la compu."
+        },
+        {
+          "titulo": "Contacto con íconos",
+          "comoProbar": "Al final de la página, Instagram, correo y WhatsApp tienen su ícono."
+        },
+        {
+          "titulo": "Arte y Contacto más claros",
+          "comoProbar": "El fondo de Arte y de Contacto ahora es un marrón más suave."
+        }
+      ]
+    }
+  ]
 }
