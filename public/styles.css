@@ -30,6 +30,8 @@
   --pestana-curva: 18px; /* curva con que la pestaña actual se une a su sección */
   --pestana-fusion: 10px; /* cuánto entra la pestaña actual en la página */
   --recorrido-frasco: 120vh; /* scroll que lleva decantar el frasco */
+  --frasco-alto: 38svh; /* tope para que la escena del frasco entre en pantallas bajas */
+  --pestana-rasgado: 9px; /* ancho del borde desgarrado de las pestañas */
   --medida: 60ch;
   --margen: clamp(1.25rem, 5vw, 5rem);
 }
@@ -119,8 +121,8 @@ a { color: inherit; }
 .testigo li:has([aria-current]) + li a { border-top-right-radius: var(--pestana-curva); }
 /* Borde hacia la página, en prueba: desgarrado o redondeado */
 :root[data-pestanas="desgarradas"] .testigo a {
-  -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - 9px) 100% no-repeat, var(--rasgado-derecho) right / 9px 100% no-repeat;
-          mask: linear-gradient(#000 0 0) left / calc(100% - 9px) 100% no-repeat, var(--rasgado-derecho) right / 9px 100% no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - var(--pestana-rasgado)) 100% no-repeat, var(--rasgado-derecho) right / var(--pestana-rasgado) 100% no-repeat;
+          mask: linear-gradient(#000 0 0) left / calc(100% - var(--pestana-rasgado)) 100% no-repeat, var(--rasgado-derecho) right / var(--pestana-rasgado) 100% no-repeat;
 }
 :root[data-pestanas="redondeadas"] .testigo a { border-radius: 0 var(--pestana-curva) var(--pestana-curva) 0; }
 :root {
@@ -305,15 +307,14 @@ a { color: inherit; }
 .muestra:nth-child(even) { width: clamp(6.5rem, 12vw, 10rem); transform: translateY(1.5rem); }
 .muestra img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
-/* La escena queda fija una pantalla mientras el scroll decanta el frasco */
 .decantar { --arriba: 0px; --escena: calc(100svh - var(--arriba)); height: calc(var(--escena) + var(--recorrido-frasco)); }
 .decantar__escena {
   position: sticky; top: var(--arriba); height: var(--escena);
   display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 30rem);
-  justify-content: center; align-content: center; align-items: center;
+  justify-content: center; align-content: safe center; align-items: center;
   gap: clamp(1.5rem, 7vw, 6rem);
 }
-.frasco { margin: 0; }
+.frasco { margin: 0; width: min(100%, calc(var(--frasco-alto) * 180 / 312)); } /* 180 × 312: el viewBox del frasco */
 .frasco svg { width: 100%; height: auto; overflow: visible; }
 .frasco__tapa { fill: #3F4131; }
 .frasco__vidrio { fill: color-mix(in srgb, var(--hueso) 6%, transparent); stroke: color-mix(in srgb, var(--hueso) 65%, transparent); stroke-width: 2; }
@@ -398,9 +399,10 @@ a { color: inherit; }
 .pin:focus-visible { outline: 2px solid #231E1B; outline-offset: 3px; }
 
 /* Visor de una tierra (celular): la misma cartilla que en escritorio acompaña al mapa */
-.visor-tierra { border: 0; padding: 0; overflow: visible; background: none; width: min(92vw, 23rem); max-width: none; }
+.visor-tierra { border: 0; padding: 0; background: none; width: min(92vw, 23rem); max-width: none; }
 .visor-tierra::backdrop { background: rgba(26, 17, 12, .85); }
 .visor-tierra .muestra-tierra { margin: 1rem 0 1.5rem; }
+.visor-tierra .muestra-tierra__foto img { max-height: 40svh; }
 .visor-tierra__cerrar { display: block; margin: 0 auto; }
 .taller .caja::before {
   content: ""; position: absolute; top: .5rem; left: 30%; right: 30%; height: 5px;
@@ -614,12 +616,12 @@ a { color: inherit; }
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
   /* En la barra, la pestaña actual baja hacia la página */
-  :root { --pestana-curva: 12px; --pestana-fusion: 8px; }
+  :root { --pestana-curva: 12px; --pestana-fusion: 8px; --pestana-rasgado: 7px; }
   .testigo a[aria-current] { margin-right: 0; margin-bottom: calc(-1 * var(--pestana-fusion)); }
   .testigo li:has([aria-current]) + li a { border-top-right-radius: 0; border-bottom-left-radius: var(--pestana-curva); }
   :root[data-pestanas="desgarradas"] .testigo a {
-    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, var(--rasgado-abajo) bottom / 100% 7px no-repeat;
-            mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, var(--rasgado-abajo) bottom / 100% 7px no-repeat;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--pestana-rasgado)) no-repeat, var(--rasgado-abajo) bottom / 100% var(--pestana-rasgado) no-repeat;
+            mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--pestana-rasgado)) no-repeat, var(--rasgado-abajo) bottom / 100% var(--pestana-rasgado) no-repeat;
   }
   :root[data-pestanas="redondeadas"] .testigo a { border-radius: 0 0 var(--pestana-curva) var(--pestana-curva); }
   .decantar { --arriba: var(--testigo-alto); }
@@ -640,6 +642,10 @@ a { color: inherit; }
   .pared { gap: 3.5rem 1rem; }
   .contacto { grid-template-columns: 1fr; }
   .canto--contacto { max-width: 14rem; }
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .decantar__escena { grid-template-columns: minmax(0, 10rem) minmax(0, 30rem); }
 }
 
 /* ---------- Muestra de la tierra elegida (escritorio): foto montada en papel + mancha de acuarela ---------- */
