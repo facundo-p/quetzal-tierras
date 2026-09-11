@@ -1,4 +1,6 @@
 .DS_Store
-# Descargas originales (pesadas); la web usa las versiones optimizadas de img/
-img/raw/
 .vercel
+# Descargas originales (pesadas); el sitio usa las versiones optimizadas de public/img/
+originales/
+# Salida de herramientas/capturas.mjs
+capturas/
