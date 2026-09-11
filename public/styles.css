@@ -15,6 +15,7 @@
   --verde-claro: #B4B893;
   --arcilla: #8B472E;
   --humus: #271A13;
+  --humus-seco: #46362F; /* el humus secado al sol: el fondo de Arte, más claro y apagado */
   --roca: #1A110C;
   --hueso: #EEE8DE;
   --tinta: #271A13;
@@ -26,6 +27,10 @@
   --texto: "Poppins", "Helvetica Neue", Arial, sans-serif;
 
   --testigo: 64px;
+  --testigo-alto: 44px; /* el testigo hecho barra, en el celular */
+  --pestana-curva: 18px; /* curva con que la pestaña actual se une a su sección */
+  --pestana-fusion: 10px; /* cuánto entra la pestaña actual en la página */
+  --recorrido-frasco: 120vh; /* scroll que lleva decantar el frasco */
   --medida: 60ch;
   --margen: clamp(1.25rem, 5vw, 5rem);
 }
@@ -83,6 +88,9 @@ a { color: inherit; }
 .testigo {
   position: fixed; inset: 0 auto 0 0; z-index: 20;
   width: var(--testigo);
+  /* Por los bordes de las pestañas asoma el color de la sección actual */
+  background-color: var(--suelo-actual, transparent);
+  transition: background-color .5s ease;
 }
 .testigo ol { list-style: none; margin: 0; padding: 0; height: 100%; display: flex; flex-direction: column; }
 .testigo li { flex: 1; display: flex; transition: flex-grow .5s cubic-bezier(.2, .7, .2, 1); }
@@ -96,6 +104,7 @@ a { color: inherit; }
   position: relative;
   transform-origin: top;
   animation: decantar .9s cubic-bezier(.3, .6, .2, 1) both;
+  transition: background-color .5s ease, color .5s ease, margin .5s cubic-bezier(.2, .7, .2, 1), border-radius .5s ease;
 }
 .testigo li:nth-child(1) a, .testigo li:nth-child(2) a { color: var(--tinta); }
 .testigo li:nth-child(2) a { animation-delay: .12s; }
@@ -104,9 +113,20 @@ a { color: inherit; }
 .testigo li:nth-child(5) a { animation-delay: .48s; }
 .testigo span { writing-mode: vertical-rl; transform: rotate(180deg); opacity: .85; transition: opacity .3s; }
 .testigo a:hover span, .testigo a[aria-current="true"] span { opacity: 1; }
-.testigo a[aria-current="true"]::after {
-  content: ""; position: absolute; right: 0; top: 50%;
-  width: 10px; height: 2px; background: currentColor;
+/* En una sección, las demás pestañas se atenúan y la actual entra en la página, fundida con su color */
+.testigo:has([aria-current]) a:not([aria-current]) { background-color: color-mix(in srgb, var(--suelo) 45%, var(--hueso)); color: var(--tinta); }
+.testigo a[aria-current] { background-color: var(--suelo-actual, var(--suelo)); margin-right: calc(-1 * var(--pestana-fusion)); }
+.testigo li:has(+ li [aria-current]) a { border-bottom-right-radius: var(--pestana-curva); }
+.testigo li:has([aria-current]) + li a { border-top-right-radius: var(--pestana-curva); }
+/* Borde hacia la página, en prueba: desgarrado o redondeado */
+:root[data-pestanas="desgarradas"] .testigo a {
+  -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - 9px) 100% no-repeat, var(--rasgado-derecho) right / 9px 100% no-repeat;
+          mask: linear-gradient(#000 0 0) left / calc(100% - 9px) 100% no-repeat, var(--rasgado-derecho) right / 9px 100% no-repeat;
+}
+:root[data-pestanas="redondeadas"] .testigo a { border-radius: 0 var(--pestana-curva) var(--pestana-curva) 0; }
+:root {
+  --rasgado-derecho: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 400' preserveAspectRatio='none'%3E%3Cpath d='M0 0L5.1 0L5.5 5L5.9 10L4.6 15L3.1 20L2.0 25L2.3 30L2.0 35L2.9 40L2.6 45L3.7 50L5.1 55L3.8 60L3.9 65L2.6 70L2.9 75L2.7 80L2.0 85L2.5 90L2.1 95L2.0 100L3.1 105L2.2 110L2.6 115L2.7 120L4.1 125L4.5 130L3.1 135L2.2 140L2.9 145L3.9 150L4.8 155L4.9 160L6.5 165L6.1 170L4.7 175L5.5 180L5.8 185L5.8 190L4.1 195L2.7 200L2.3 205L2.0 210L2.4 215L2.0 220L2.5 225L3.5 230L2.4 235L2.4 240L3.1 245L2.2 250L2.0 255L2.0 260L2.0 265L2.1 270L3.6 275L3.6 280L3.6 285L5.6 290L6.8 295L6.1 300L5.1 305L3.1 310L2.3 315L2.0 320L2.0 325L2.0 330L2.4 335L2.0 340L2.0 345L2.0 350L3.6 355L3.0 360L2.0 365L2.0 370L2.7 375L2.5 380L2.0 385L2.0 390L2.8 395L3.7 400L0 400Z'/%3E%3C/svg%3E");
+  --rasgado-abajo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 8' preserveAspectRatio='none'%3E%3Cpath d='M0 0L0 4.1L5 3.4L10 3.6L15 2.5L20 4.2L25 5.2L30 6.1L35 5.0L40 4.1L45 2.8L50 2.4L55 3.7L60 5.6L65 6.4L70 5.4L75 4.4L80 5.5L85 6.2L90 7.0L95 5.5L100 6.9L105 7.4L110 6.7L115 6.2L120 7.3L125 7.5L130 7.5L135 6.3L140 8.0L145 7.1L150 8.0L155 7.6L160 5.9L165 8.0L170 8.0L175 8.0L180 7.7L185 7.0L190 6.5L195 5.5L200 4.8L205 3.9L210 4.6L215 4.4L220 4.0L225 3.6L230 3.5L235 2.6L240 2.0L245 2.8L250 2.2L255 2.6L260 2.1L265 2.0L270 2.9L275 3.3L280 4.3L285 4.8L290 5.0L295 4.7L300 5.0L305 5.6L310 6.4L315 7.3L320 7.5L325 6.6L330 5.1L335 4.1L340 5.3L345 4.0L350 3.9L355 6.0L360 5.0L365 4.3L370 6.2L375 4.7L380 4.6L385 3.6L390 4.1L395 4.7L400 3.0L400 0Z'/%3E%3C/svg%3E");
 }
 
 @keyframes decantar {
@@ -216,7 +236,7 @@ a { color: inherit; }
 .estrato--ancestralidad { --suelo: var(--limo); }
 .estrato--esencia { --suelo: var(--verde); color: var(--hueso); }
 .estrato--creacion { --suelo: var(--arcilla); color: var(--hueso); }
-.estrato--arte { --suelo: var(--humus); color: var(--hueso); }
+.estrato--arte { --suelo: var(--humus-seco); color: var(--hueso); }
 .estrato--roca { --suelo: var(--roca); color: var(--hueso); }
 
 .estrato__cuerpo { max-width: 1240px; margin: 0 auto; padding: 0 var(--margen); }
@@ -286,10 +306,13 @@ a { color: inherit; }
 .muestra:nth-child(even) { width: clamp(6.5rem, 12vw, 10rem); transform: translateY(1.5rem); }
 .muestra img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
-.decantar {
+/* La escena queda fija una pantalla mientras el scroll decanta el frasco */
+.decantar { --arriba: 0px; --escena: calc(100svh - var(--arriba)); height: calc(var(--escena) + var(--recorrido-frasco)); }
+.decantar__escena {
+  position: sticky; top: var(--arriba); height: var(--escena);
   display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 30rem);
-  justify-content: center; align-items: center;
-  gap: clamp(2rem, 7vw, 6rem);
+  justify-content: center; align-content: center; align-items: center;
+  gap: clamp(1.5rem, 7vw, 6rem);
 }
 .frasco { margin: 0; }
 .frasco svg { width: 100%; height: auto; overflow: visible; }
@@ -375,36 +398,15 @@ a { color: inherit; }
 .pin:hover, .pin:focus-visible { transform: scale(1.3); z-index: 2; box-shadow: 0 0 0 3px var(--c), 0 0 0 4px rgba(35, 30, 27, .6), 0 6px 14px rgba(26, 17, 12, .4); }
 .pin:focus-visible { outline: 2px solid #231E1B; outline-offset: 3px; }
 
-/* Visor de una tierra: la foto y la cajita con su color */
-.visor-tierra { border: 0; padding: 0; background: none; color: var(--hueso); width: min(92vw, 46rem); max-width: none; }
+/* Visor de una tierra (celular): la misma cartilla que en escritorio acompaña al mapa */
+.visor-tierra { border: 0; padding: 0; overflow: visible; background: none; width: min(92vw, 23rem); max-width: none; }
 .visor-tierra::backdrop { background: rgba(26, 17, 12, .85); }
-.vt { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem 2rem; }
-.vt__foto { position: relative; overflow: hidden; width: fit-content; max-width: 100%; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
-.vt__foto img { display: block; width: auto; max-width: 100%; height: auto; max-height: 64vh; }
-.vt__zona { position: absolute; border: 2px solid var(--hueso); border-radius: 50%; box-shadow: 0 0 0 999px rgba(26, 17, 12, .35); }
-.vt__lado { flex: 1 1 12rem; }
-.cajita {
-  position: relative; width: 7.5rem; margin: 0 0 1.25rem;
-  padding: 1.3rem .6rem .6rem;
-  background: #F4F2EE; border-radius: 12px;
-  box-shadow: 0 14px 28px rgba(0, 0, 0, .5), inset 0 -2px 0 rgba(0, 0, 0, .08);
-}
-.cajita::before, .taller .caja::before {
+.visor-tierra .muestra-tierra { margin: 1rem 0 1.5rem; }
+.visor-tierra__cerrar { display: block; margin: 0 auto; }
+.taller .caja::before {
   content: ""; position: absolute; top: .5rem; left: 30%; right: 30%; height: 5px;
   border-radius: 3px; background: #E1DDD6;
 }
-.cajita__pastilla {
-  display: block; aspect-ratio: 4 / 3; border-radius: 8px;
-  background:
-    radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%),
-    radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%),
-    var(--c);
-  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35), 0 0 0 3px #E4E0D9;
-}
-.vt__nombre { font-family: var(--display); font-style: normal; font-weight: 800; font-size: 1.875rem; line-height: 1.05; margin: 0; }
-.vt__hex { margin: .4rem 0 0; font-size: .875rem; letter-spacing: .05em; font-variant-numeric: tabular-nums; opacity: .8; }
-.vt__provincia { margin: .2rem 0 0; font-family: var(--fina); font-style: italic; font-size: 1.0625rem; }
-.vt__cerrar { margin-top: 1.25rem; }
 
 /* Cajita de acuarelas con los colores de las tierras */
 .caja {
@@ -493,7 +495,6 @@ a { color: inherit; }
   .pin { --pin: 1.9rem; }
   .mapa__gesso { left: -2.75rem; top: -2rem; width: calc(100% + 5.5rem); height: calc(100% + 4rem); }
   .papel__hoja { aspect-ratio: 1; }
-  .vt__foto img { max-height: 46vh; }
 }
 
 /* ---------- Arte: pared de taller ---------- */
@@ -583,6 +584,8 @@ a { color: inherit; }
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
   .testigo a { animation: none; }
+  .decantar { height: auto; }
+  .decantar__escena { position: static; height: auto; }
   .testigo li, .memoria img, .cuadro, .pastilla__color, .pin, .mapa__relleno use { transition: none; }
 }
 
@@ -590,7 +593,7 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: 1fr; }
   .hornacina { max-width: 22rem; }
-  .decantar { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .decantar__escena { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .frasco { max-width: 13rem; }
   .sendero { grid-template-columns: repeat(6, 1fr); gap: 1rem; }
   .sendero .canto { margin-top: 0; }
@@ -601,17 +604,26 @@ a { color: inherit; }
 
 @media (max-width: 760px) {
   :root { --testigo: 0px; }
-  body { padding-top: 44px; }
-  .estrato { scroll-margin-top: 44px; }
+  body { padding-top: var(--testigo-alto); }
+  .estrato { scroll-margin-top: var(--testigo-alto); }
   h3 { font-size: 1.625rem; }
-  .testigo { inset: 0 0 auto 0; width: auto; height: 44px; }
+  .testigo { inset: 0 0 auto 0; width: auto; height: var(--testigo-alto); }
   .testigo ol { flex-direction: row; }
   .testigo li:has(a[aria-current="true"]) { flex-grow: 4; }
   .testigo span { writing-mode: horizontal-tb; transform: none; font-size: .9375rem; }
   .testigo a:not([aria-current="true"]) span {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
-  .testigo a[aria-current="true"]::after { right: auto; top: auto; bottom: 0; left: 50%; width: 2px; height: 8px; }
+  /* En la barra, la pestaña actual baja hacia la página */
+  :root { --pestana-curva: 12px; --pestana-fusion: 8px; }
+  .testigo a[aria-current] { margin-right: 0; margin-bottom: calc(-1 * var(--pestana-fusion)); }
+  .testigo li:has([aria-current]) + li a { border-top-right-radius: 0; border-bottom-left-radius: var(--pestana-curva); }
+  :root[data-pestanas="desgarradas"] .testigo a {
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, var(--rasgado-abajo) bottom / 100% 7px no-repeat;
+            mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat, var(--rasgado-abajo) bottom / 100% 7px no-repeat;
+  }
+  :root[data-pestanas="redondeadas"] .testigo a { border-radius: 0 0 var(--pestana-curva) var(--pestana-curva); }
+  .decantar { --arriba: var(--testigo-alto); }
   .testigo a { transform-origin: left; animation-name: decantar-x; }
 
   .portada { grid-template-columns: 1fr; min-height: auto; }
@@ -678,7 +690,7 @@ a { color: inherit; }
 .pinceles__ayuda { flex-basis: 100%; margin: .35rem 0 0; font-size: .875rem; opacity: .8; }
 
 @media (max-width: 900px) {
-  .muestra-tierra { display: none; }
+  .origen-tierras .muestra-tierra { display: none; }
   .origen-tierras__lado { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -789,6 +801,7 @@ a { color: inherit; }
 
 /* Sutil: el testigo de suelo y la banda de la portada */
 :root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .testigo a { background-image: var(--tex-nav); background-size: cover; background-position: center; background-blend-mode: soft-light; }
+:root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .testigo a[aria-current] { background-image: var(--tex-actual, var(--tex-nav)); }
 :root:is([data-texturas="1"], [data-texturas="2"], [data-texturas="3"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
 
 /* Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
@@ -798,7 +811,7 @@ a { color: inherit; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 :root:is([data-texturas="2"], [data-texturas="3"]) .estrato::after { opacity: .5; }
-:root:is([data-texturas="2"], [data-texturas="3"]) .pastilla__color, :root:is([data-texturas="2"], [data-texturas="3"]) .cajita__pastilla {
+:root:is([data-texturas="2"], [data-texturas="3"]) .pastilla__color {
   background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
@@ -927,7 +940,7 @@ a { color: inherit; }
   .ramita--a { width: 7rem; top: .5rem; }
   .ramita--b { width: 8rem; }
   .piedras--cita, .piedras--pie { width: 6.5rem; }
-  .editar__barra { top: calc(44px + .5rem); }
+  .editar__barra { top: calc(var(--testigo-alto) + .5rem); }
 }
 @media (prefers-reduced-motion: reduce) { .cintas { animation: none; } }
 

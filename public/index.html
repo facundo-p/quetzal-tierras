@@ -17,7 +17,8 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <script>try{document.documentElement.dataset.texturas=localStorage.getItem("texturas")||"2"}catch(e){document.documentElement.dataset.texturas="2"}</script>
+  <!-- Opciones en prueba (panel "Ajustes de prueba"): se aplican antes de pintar para que no parpadee -->
+  <script>for(const[k,d]of[["texturas","2"],["pestanas","desgarradas"]]){let v=d;try{v=localStorage.getItem(k)||d}catch(e){}document.documentElement.dataset[k]=v}</script>
   <a class="saltar" href="#naturaleza">Saltar al contenido</a>
 
   <!-- Formas de canto rodado para recortar fotos -->
@@ -47,7 +48,7 @@
       <li><a href="#ancestralidad" style="--suelo: var(--limo)"><span>Ancestralidad</span></a></li>
       <li><a href="#esencia" style="--suelo: var(--verde)"><span>Esencia</span></a></li>
       <li><a href="#creacion" style="--suelo: var(--arcilla)"><span>Creación</span></a></li>
-      <li><a href="#arte" style="--suelo: var(--humus)"><span>Arte</span></a></li>
+      <li><a href="#arte" style="--suelo: var(--humus-seco)"><span>Arte</span></a></li>
     </ol>
   </nav>
 
@@ -160,7 +161,9 @@
           <figure class="muestra"><img data-ed-img="f18" src="img/muestrario.jpg" alt="Cuaderno con pinceladas de pigmentos de tierra" loading="lazy"></figure>
         </div>
 
+        <!-- La escena queda fija mientras se baja: ese tramo de scroll decanta el frasco -->
         <div class="decantar">
+          <div class="decantar__escena">
           <figure class="frasco">
             <svg viewBox="20 10 180 312" role="img" aria-labelledby="frasco-titulo">
               <title id="frasco-titulo">Frasco con agua y tierra: al bajar la página, la tierra decanta en capas de colores.</title>
@@ -185,6 +188,7 @@
             <h3 data-ed="t129">¿Te gustaría aprender a hacerlo?</h3>
             <p data-ed="t130">Recolectar la tierra, decantarla y convertirla en pintura: todo el proceso lo comparto en talleres. Si te dan ganas de aprender, escribime.</p>
             <a class="boton boton--claro boton--icono" href="#" target="_blank" rel="noopener" data-whatsapp="Hola Dafne, me interesa aprender a hacer pinturas con tierras."><svg class="icono" aria-hidden="true"><use href="#icono-whatsapp"/></svg>Escribime por WhatsApp</a>
+          </div>
           </div>
         </div>
       </div>
@@ -395,17 +399,9 @@
     <p class="visor__texto"></p>
     <button class="visor__cerrar" type="button">Cerrar</button>
   </dialog>
-  <dialog class="visor-tierra" aria-labelledby="vt-nombre">
-    <div class="vt">
-      <div class="vt__foto"><img alt=""><span class="vt__zona"></span></div>
-      <div class="vt__lado">
-        <div class="cajita" aria-hidden="true"><span class="cajita__pastilla"></span></div>
-        <h3 class="vt__nombre" id="vt-nombre"></h3>
-        <p class="vt__hex"></p>
-        <p class="vt__provincia"></p>
-        <button class="boton vt__cerrar" type="button">Cerrar</button>
-      </div>
-    </div>
+  <!-- Celular: la tierra elegida en el mapa se abre acá, en una copia de la cartilla (.muestra-tierra) -->
+  <dialog class="visor-tierra" aria-label="Tierra elegida">
+    <button class="boton visor-tierra__cerrar" type="button">Cerrar</button>
   </dialog>
   <dialog class="cajon" id="cajon-manifiesto" aria-labelledby="cajon-manifiesto-titulo">
     <div class="cajon__cuerpo">
@@ -422,10 +418,15 @@
     <div class="ajustes__panel" id="ajustes-panel" hidden>
       <p class="ajustes__titulo">Texturas de las obras</p>
       <div class="ajustes__opciones" role="group" aria-label="Cantidad de texturas">
-        <button type="button" data-texturas-nivel="0" aria-pressed="false">Sin</button>
-        <button type="button" data-texturas-nivel="1" aria-pressed="false">Sutil</button>
-        <button type="button" data-texturas-nivel="2" aria-pressed="false">Media</button>
-        <button type="button" data-texturas-nivel="3" aria-pressed="false">Intensa</button>
+        <button type="button" data-opcion="texturas" data-valor="0" aria-pressed="false">Sin</button>
+        <button type="button" data-opcion="texturas" data-valor="1" aria-pressed="false">Sutil</button>
+        <button type="button" data-opcion="texturas" data-valor="2" aria-pressed="false">Media</button>
+        <button type="button" data-opcion="texturas" data-valor="3" aria-pressed="false">Intensa</button>
+      </div>
+      <p class="ajustes__titulo">Borde de las pestañas</p>
+      <div class="ajustes__opciones" role="group" aria-label="Borde de las pestañas">
+        <button type="button" data-opcion="pestanas" data-valor="desgarradas" aria-pressed="false">Desgarrado</button>
+        <button type="button" data-opcion="pestanas" data-valor="redondeadas" aria-pressed="false">Redondeado</button>
       </div>
       <p class="ajustes__titulo">Textos</p>
       <div class="ajustes__opciones" role="group" aria-label="Cantidad de texto">

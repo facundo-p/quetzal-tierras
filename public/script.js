@@ -55,7 +55,8 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
 /* ---------- Testigo de suelo: estrato actual ---------- */
 {
-  const links = [...document.querySelectorAll('.testigo a')];
+  const testigo = document.querySelector('.testigo');
+  const links = [...testigo.querySelectorAll('a')];
   const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
   const secciones = [...byId.keys()].map((id) => document.getElementById(id)).filter(Boolean)
     .concat([...document.querySelectorAll('[data-estrato]')]);
@@ -66,6 +67,12 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     links.forEach((a) => a.removeAttribute('aria-current'));
     const actual = [...enVista].pop(); // al volver a la portada ningún estrato queda marcado
     if (actual) linkDe(actual)?.setAttribute('aria-current', 'true');
+    // La pestaña actual toma el color y la textura de la sección en pantalla (el taller no es como Creación)
+    const estilo = actual && getComputedStyle(actual);
+    for (const [prop, de] of [['--suelo-actual', '--suelo'], ['--tex-actual', '--tex']]) {
+      if (estilo) testigo.style.setProperty(prop, estilo.getPropertyValue(de).trim());
+      else testigo.style.removeProperty(prop);
+    }
   }, { rootMargin: '-45% 0px -50% 0px' });
   secciones.forEach((s) => observer.observe(s));
 }
@@ -119,9 +126,14 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       turbio.style.opacity = .88 * (1 - clamp(p / .85));
     };
 
-    // Decanta mientras el frasco sube del 90 % al 30 % de la pantalla
+    // Avance del tramo en que la escena queda fija: 0 al fijarse, 1 al soltarse
+    const escena = frasco.parentElement, pista = escena.parentElement;
+    const avance = () => {
+      const recorrido = pista.offsetHeight - escena.offsetHeight;
+      return recorrido > 0 ? clamp((escena.getBoundingClientRect().top - pista.getBoundingClientRect().top) / recorrido) : 1;
+    };
     if (reducido) dibujar(1);
-    else alScrollear(() => dibujar(clamp((innerHeight * .9 - frasco.getBoundingClientRect().top) / (innerHeight * .6))));
+    else alScrollear(() => dibujar(avance()));
   }
 }
 
@@ -131,7 +143,8 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 {
   const mapa = document.querySelector('.mapa');
   const visor = document.querySelector('.visor-tierra');
-  if (mapa && visor && pastillas.length) {
+  const muestra = document.querySelector('.muestra-tierra');
+  if (mapa && visor && muestra && pastillas.length) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = mapa.querySelector('.mapa__svg');
     const vb = svg.viewBox.baseVal;
@@ -310,59 +323,52 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     };
     new ResizeObserver(pintarGesso).observe(mapa);
 
-    // Escritorio: la tierra elegida se muestra al costado, como una cartilla de pigmento
+    // La tierra elegida se ve en una cartilla de pigmento: al costado del mapa en escritorio, en un visor en el celular
     const escritorio = matchMedia('(min-width: 901px)');
-    const muestra = document.querySelector('.muestra-tierra');
+    const llenarCartilla = (cartilla, p) => {
+      cartilla.style.setProperty('--c', colorDe(p));
+      cartilla.querySelector('.muestra-tierra__nombre').textContent = nombreDe(p);
+      cartilla.querySelector('.muestra-tierra__hex').textContent = colorDe(p).toUpperCase();
+      cartilla.querySelector('.muestra-tierra__provincia').textContent = provinciaTexto(p);
+      const img = cartilla.querySelector('.muestra-tierra__foto img');
+      img.alt = `Foto de la que salió el color ${nombreDe(p).toLowerCase()}`;
+      if (img.getAttribute('src') !== p.dataset.foto) img.src = p.dataset.foto;
+      marcarZona(img, cartilla.querySelector('.muestra-tierra__zona'), zonaDe(p));
+    };
     let elegida = null;
     const mostrarMuestra = (p) => {
       elegida = p;
       pinDe.forEach((pin, q) => pin.classList.toggle('activo', q === p));
       provincias.forEach((el, n) => el.classList.toggle('elegida', n === p.dataset.provincia));
-      muestra.style.setProperty('--c', colorDe(p));
-      muestra.querySelector('.muestra-tierra__nombre').textContent = nombreDe(p);
-      muestra.querySelector('.muestra-tierra__hex').textContent = colorDe(p).toUpperCase();
-      muestra.querySelector('.muestra-tierra__provincia').textContent = provinciaTexto(p);
-      const foto = muestra.querySelector('.muestra-tierra__foto');
-      const img = foto.querySelector('img'), zona = foto.querySelector('.muestra-tierra__zona');
-      const poner = () => {
-        img.alt = `Foto de la que salió el color ${nombreDe(p).toLowerCase()}`;
-        if (img.getAttribute('src') !== p.dataset.foto) img.src = p.dataset.foto;
-        marcarZona(img, zona, zonaDe(p));
-      };
-      if (reducido || !img.getAttribute('src') || img.getAttribute('src') === p.dataset.foto) { poner(); return; }
+      const foto = muestra.querySelector('.muestra-tierra__foto'), img = foto.querySelector('img');
+      const src = img.getAttribute('src');
+      if (reducido || !src || src === p.dataset.foto) { llenarCartilla(muestra, p); return; }
       // La foto se cambia con un fundido corto
       foto.classList.add('cambiando');
       setTimeout(() => {
-        poner();
+        llenarCartilla(muestra, p);
         const listo = () => foto.classList.remove('cambiando');
         if (img.complete) listo(); else img.addEventListener('load', listo, { once: true });
       }, 280);
     };
-    if (muestra) {
-      muestra.hidden = false;
-      bordeDePapel(muestra.querySelector('.muestra-tierra__papel'), 33);
-      const iniciar = () => { if (escritorio.matches && !elegida) mostrarMuestra(pastillas[0]); };
-      iniciar();
-      escritorio.addEventListener('change', iniciar);
-    }
+    muestra.hidden = false;
+    bordeDePapel(muestra.querySelector('.muestra-tierra__papel'), 33);
+    const iniciar = () => { if (escritorio.matches && !elegida) mostrarMuestra(pastillas[0]); };
+    iniciar();
+    escritorio.addEventListener('change', iniciar);
 
-    // Celular: la foto y la cajita con su color se abren en un visor
-    const vImg = visor.querySelector('.vt__foto img');
-    const vZona = visor.querySelector('.vt__zona');
+    const cartillaVisor = muestra.cloneNode(true);
+    cartillaVisor.querySelector('.muestra-tierra__papel').removeAttribute('aria-live');
+    visor.prepend(cartillaVisor);
     const abrirVisor = (p) => {
-      vImg.src = p.dataset.foto;
-      vImg.alt = `Foto de la que salió el color ${nombreDe(p).toLowerCase()}`;
-      marcarZona(vImg, vZona, zonaDe(p));
-      visor.style.setProperty('--c', colorDe(p));
-      visor.querySelector('.vt__nombre').textContent = nombreDe(p);
-      visor.querySelector('.vt__hex').textContent = colorDe(p).toUpperCase();
-      visor.querySelector('.vt__provincia').textContent = provinciaTexto(p);
+      llenarCartilla(cartillaVisor, p);
+      visor.setAttribute('aria-label', nombreDe(p));
       visor.showModal();
     };
-    visor.querySelector('.vt__cerrar').addEventListener('click', () => visor.close());
+    visor.querySelector('.visor-tierra__cerrar').addEventListener('click', () => visor.close());
     visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); });
 
-    const abrir = (p) => (muestra && escritorio.matches ? mostrarMuestra(p) : abrirVisor(p));
+    const abrir = (p) => (escritorio.matches ? mostrarMuestra(p) : abrirVisor(p));
 
     // Si se editó una tierra (modo edición o cambios guardados), se rehacen los puntos y la muestra
     document.addEventListener('tierras-cambiaron', () => {
@@ -787,14 +793,15 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
     panel.hidden = !mostrar;
     abrir.setAttribute('aria-expanded', String(mostrar));
   });
-  const botonesTex = [...document.querySelectorAll('[data-texturas-nivel]')];
-  const ponerTexturas = (n) => {
-    raiz.dataset.texturas = n;
-    botonesTex.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.texturasNivel === n)));
-    guardarPref('texturas', n);
+  // Opciones que lee el CSS en <html data-…>. El valor inicial lo pone el script del principio del <body>.
+  const botonesOpcion = [...document.querySelectorAll('[data-opcion]')];
+  const ponerOpcion = (clave, valor) => {
+    raiz.dataset[clave] = valor;
+    botonesOpcion.forEach((b) => { if (b.dataset.opcion === clave) b.setAttribute('aria-pressed', String(b.dataset.valor === valor)); });
+    guardarPref(clave, valor);
   };
-  botonesTex.forEach((b) => b.addEventListener('click', () => ponerTexturas(b.dataset.texturasNivel)));
-  ponerTexturas(raiz.dataset.texturas || leerPref('texturas', '2'));
+  botonesOpcion.forEach((b) => b.addEventListener('click', () => ponerOpcion(b.dataset.opcion, b.dataset.valor)));
+  new Set(botonesOpcion.map((b) => b.dataset.opcion)).forEach((clave) => ponerOpcion(clave, raiz.dataset[clave]));
 
   const botonesTxt = [...document.querySelectorAll('[data-textos]')];
   const ponerTextos = (modo) => {
