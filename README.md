@@ -14,6 +14,15 @@ python3 -m http.server 8020
 
 Después abrí http://localhost:8020.
 
+## Ramas y links
+
+| Rama | Para qué | Dónde se ve |
+|---|---|---|
+| `staging` | Trabajo del día a día: ideas y cambios para probar | https://quetzal-staging.vercel.app (se actualiza solo con cada push) |
+| `main` | Versión estable, lo que va a ver el público | Todavía no se sirve |
+
+El link de staging no tiene contraseña. No está indexado en buscadores, así que solo lo ve quien lo recibe. Cuando algo de `staging` quede aprobado, se pasa a `main`.
+
 ## Qué hay
 
 | Archivo | Contenido |

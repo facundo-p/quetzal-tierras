@@ -1,5 +1,7 @@
 # Notas para trabajar en este proyecto
 
+- Ramas: se trabaja en `staging`. Cada push a esa rama publica solo en https://quetzal-staging.vercel.app, porque es la rama de producción del proyecto Vercel `quetzal-staging`. `main` es la versión estable: solo recibe lo aprobado y todavía no se sirve. Si más adelante se publica `main`, que sea en otro proyecto de Vercel, no en este.
+
 - Idioma: todo en castellano rioplatense (textos, comentarios del código, nombres de clases y variables).
 - Los textos de la artista se corrigen **solo en ortografía**: no se reescriben ni se cambia su voz.
 - No usar imágenes de stock de Canva.
