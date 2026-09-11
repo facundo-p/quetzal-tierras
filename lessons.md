@@ -18,7 +18,7 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 ## Git, GitHub y Vercel
 
 - **Nunca `git add -A`:** agregar por ruta y revisar `git diff --cached --name-only`.
-- **`Cierra #N` no cierra el issue.** GitHub solo entiende `Closes #N` en inglés, y repetido por cada issue.
+- **`Closes #N` solo cierra el issue si el PR entra a la rama por defecto (`main`).** En los PR a `staging` hay que cerrarlo a mano (`gh issue close N`). Además va en inglés, repetido por cada issue: `Cierra #N` no funciona.
 - **La CLI de Vercel se cuelga si le falta el login:** correrla con `< /dev/null` y un límite de tiempo, `perl -e 'alarm 30; exec @ARGV' vercel …`.
 - **Las previews de Vercel piden login:** la artista solo puede ver staging, que es la producción del proyecto.
 - **Para revisar una preview protegida:** `vercel curl /ruta --deployment <url> -- -s -o /dev/null -w '%{http_code}'`. La primera vez crea en el proyecto un secreto de bypass para automatización. El endpoint `/files` de la API da 404 en sitios estáticos.
