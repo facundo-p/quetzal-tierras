@@ -15,8 +15,7 @@
   --verde-claro: #B4B893;
   --arcilla: #8B472E;
   --humus: #271A13;
-  --humus-seco: #46362F; /* el humus secado al sol: el fondo de Arte, más claro y apagado */
-  --roca: #1A110C;
+  --humus-seco: #46362F; /* el humus secado al sol: fondo de Arte y Contacto, más claro y apagado */
   --hueso: #EEE8DE;
   --tinta: #271A13;
   --roca-roja: #C27958;
@@ -237,7 +236,7 @@ a { color: inherit; }
 .estrato--esencia { --suelo: var(--verde); color: var(--hueso); }
 .estrato--creacion { --suelo: var(--arcilla); color: var(--hueso); }
 .estrato--arte { --suelo: var(--humus-seco); color: var(--hueso); }
-.estrato--roca { --suelo: var(--roca); color: var(--hueso); }
+.estrato--roca { --suelo: var(--humus-seco); color: var(--hueso); }
 
 .estrato__cuerpo { max-width: 1240px; margin: 0 auto; padding: 0 var(--margen); }
 
@@ -578,7 +577,7 @@ a { color: inherit; }
 }
 .contacto__links li:nth-child(2) .icono { border-radius: 44% 56% 47% 53% / 55% 45% 57% 43%; }
 .contacto__links li:nth-child(3) .icono { border-radius: 52% 48% 40% 60% / 48% 58% 42% 52%; }
-.contacto__links a:hover .icono, .contacto__links a:focus-visible .icono { background: var(--hueso); color: var(--roca); }
+.contacto__links a:hover .icono, .contacto__links a:focus-visible .icono { background: var(--hueso); color: var(--suelo); }
 .pie { font-family: var(--fina); font-size: .9375rem; font-style: italic; opacity: .7; margin: 0; }
 
 /* ---------- Movimiento reducido ---------- */
