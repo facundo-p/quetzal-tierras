@@ -185,10 +185,11 @@ a { color: inherit; }
 .canto img { width: 100%; height: 100%; object-fit: cover; }
 
 .canto--portada {
+  --ancho: clamp(18rem, 34vw, 32rem);
   position: absolute; z-index: 2;
-  width: clamp(9rem, 17vw, 16rem); aspect-ratio: 5 / 4;
-  left: calc(57.5% - clamp(4.5rem, 8.5vw, 8rem));
-  bottom: clamp(3rem, 12vh, 8rem);
+  width: var(--ancho); aspect-ratio: 5 / 4;
+  left: calc(57.5% - var(--ancho) / 2); /* centrada sobre el borde de los paneles (1.15fr | .85fr) */
+  bottom: clamp(1.5rem, 5vh, 4rem); /* bien abajo: al tamaño doble no pisa el título */
   transform: rotate(-6deg);
 }
 
@@ -208,6 +209,19 @@ a { color: inherit; }
 /* La pincelada reemplaza a la huella punteada cuando hay JS */
 .sendero__pincelada { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .sendero[data-pincelada] .sendero__huella { visibility: hidden; }
+
+/* Texto destacado sobre una zona pintada con acuarela (la pinta script.js en --acuarela) */
+[data-acuarela] { --acuarela-aire: .75rem; position: relative; isolation: isolate; padding: .45rem var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
+[data-acuarela]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--acuarela) 0 0 / 100% 100% no-repeat;
+  /* Se revela de izquierda a derecha, con el borde difuso, como las cintas de la portada */
+  -webkit-mask: linear-gradient(to right, #000 40%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+          mask: linear-gradient(to right, #000 40%, transparent 60%) 100% 0 / 300% 100% no-repeat;
+  transition: -webkit-mask-position 1.8s cubic-bezier(.3, .6, .2, 1), mask-position 1.8s cubic-bezier(.3, .6, .2, 1);
+}
+[data-acuarela][data-pintada]::before { -webkit-mask-position: 0 0; mask-position: 0 0; }
+@media (prefers-reduced-motion: reduce) { [data-acuarela]::before { transition: none; } }
 /* Con la pincelada, cada foto aparece cuando el trazo llega a ella */
 .sendero[data-pincelada] .canto { transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .sendero[data-pincelada] .canto:not([data-visible]) { opacity: 0; transform: translateY(1.5rem) scale(.94); }
@@ -634,7 +648,8 @@ a { color: inherit; }
   .portada__foto { order: -1; }
   .portada__foto img { height: 62svh; }
   .banda { font-size: 1.125rem; }
-  .canto--portada { left: auto; right: 1.25rem; top: calc(62svh - 4.5rem); bottom: auto; width: 8.5rem; }
+  /* Apenas toca la banda de abajo, para no tapar "Bitácora de tierra" (alto = ancho × 4/5) */
+  .canto--portada { --ancho: 17rem; left: auto; right: 1.25rem; top: calc(62svh - var(--ancho) * .8); bottom: auto; }
 
   .bitacora { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
   .bitacora .pegada:nth-child(3) { grid-column: 1 / -1; width: 62%; justify-self: center; }

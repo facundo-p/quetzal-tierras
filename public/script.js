@@ -34,7 +34,10 @@ function bordeDePapel(el, s) {
 
 /* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
 // Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
-const PIGMENTOS_VIVOS = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
+const PIGMENTOS_VIVOS = {
+  rocaRoja: '#D9825B', ocre: '#E0B25A', arcillaVerde: '#9DAA7C', cerroRosado: '#C98E7E',
+  verdeMortero: '#7E8C5A', tierraCuenco: '#B8A27A', tierraSeca: '#A8643F',
+};
 const lienzoNuevo = (w, h) => {
   const c = document.createElement('canvas');
   if (w) { c.width = w; c.height = h; }
@@ -937,7 +940,7 @@ function cinta(k, W, H, azar) {
       const dpr = densidad(DENSIDAD_MAX);
       lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
       const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      PIGMENTOS_VIVOS.forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
+      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
     };
     new ResizeObserver(pintar).observe(lienzo);
   }
@@ -946,7 +949,7 @@ function cinta(k, W, H, azar) {
 /* ---------- Naturaleza: el sendero se pinta a medida que se baja ---------- */
 // Los pigmentos cálidos van cambiando de arriba abajo, como las tierras del viaje.
 // Más cargados que en las cintas: sobre el papel claro, el lavado solo se pierde.
-const PIGMENTOS_SENDERO = [0, 1, 3, 6].map((i) => PIGMENTOS_VIVOS[i]);
+const PIGMENTOS_SENDERO = ['rocaRoja', 'ocre', 'cerroRosado', 'tierraSeca'].map((n) => PIGMENTOS_VIVOS[n]);
 const degradeDePigmentos = (a, ctx) => {
   const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
   PIGMENTOS_SENDERO.forEach((c, i, todos) => g.addColorStop(i / (todos.length - 1), rgba(c, Math.min(1, a * 1.5))));
@@ -1026,6 +1029,50 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
     sendero.dataset.pincelada = '';
     alScrollear(avanzar);
   }
+}
+
+/* ---------- Textos destacados sobre una zona pintada con acuarela ----------
+   El elemento lleva data-acuarela="<pigmento>" (una clave de PIGMENTOS_VIVOS). La pintura va de fondo,
+   en ::before, así el texto sigue siendo editable y no se guarda el lienzo con él. */
+// Una pincelada horizontal de lado a lado, con las puntas romas y desparejas
+function pinceladaHorizontal(W, alto, y, azar) {
+  const x0 = W * (.01 + azar() * .04), x1 = W * (.95 + azar() * .04), n = 60;
+  const fase = azar() * 6.28, inclinacion = (azar() - .5) * alto * .12;
+  const eje = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return [x0 + (x1 - x0) * t, y + inclinacion * (t - .5) + Math.sin(t * 5 + fase) * alto * .04];
+  });
+  return silueta(eje, (i) => {
+    const t = i / n;
+    return alto * .72 * Math.min(1, t / .04, (1 - t) / .06) ** .5 * (1 + .1 * Math.sin(t * 13 + fase)) + azar();
+  });
+}
+// Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto.
+// Arriba y abajo queda un margen de .3 filas para que las puntas no se corten.
+function zonaPintada(W, H, color, s, altoPincelada) {
+  const dpr = densidad(DENSIDAD_MAX), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
+  const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
+  const filas = Math.max(1, Math.round(H / altoPincelada)), alto = H / (filas + .6), margen = alto * .3;
+  for (let f = 0; f < filas; f++) pintar(pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar), (a) => rgba(color, a), ctx);
+  return lienzo;
+}
+{
+  const ALTO_PINCELADA = 64; // px: cada pincelada cubre unas dos líneas de texto
+  const destacados = [...document.querySelectorAll('[data-acuarela]')];
+  const pintarZona = (el) => {
+    if (!el.offsetWidth || !el.offsetHeight) return;
+    const color = PIGMENTOS_VIVOS[el.dataset.acuarela] ?? PIGMENTOS_VIVOS.ocre;
+    const lienzo = zonaPintada(el.offsetWidth, el.offsetHeight, color, 30 + destacados.indexOf(el), ALTO_PINCELADA);
+    el.style.setProperty('--acuarela', `url(${lienzo.toDataURL()})`);
+  };
+  // Se pinta de izquierda a derecha la primera vez que el texto entra en pantalla
+  const alVerse = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.toggleAttribute('data-pintada', true);
+    alVerse.unobserve(e.target);
+  }), { rootMargin: '0px 0px -15% 0px' });
+  const alCambiar = new ResizeObserver((entradas) => entradas.forEach((e) => pintarZona(e.target)));
+  destacados.forEach((el) => { alCambiar.observe(el); alVerse.observe(el); });
 }
 
 /* ---------- WhatsApp: un solo número para todos los botones ---------- */
