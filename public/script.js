@@ -32,6 +32,83 @@ function bordeDePapel(el, s) {
   el.style.clipPath = `polygon(${pts.join(', ')})`;
 }
 
+/* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
+// Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
+const PIGMENTOS_VIVOS = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
+const lienzoNuevo = (w, h) => {
+  const c = document.createElement('canvas');
+  if (w) { c.width = w; c.height = h; }
+  return c;
+};
+// Resolución de los lienzos: la pantalla, con tope (más píxeles no se notan en la acuarela y cuestan)
+const DENSIDAD_MAX = 2;
+const DENSIDAD_LIVIANA = 1.5; // lienzos grandes o que se redibujan seguido
+const densidad = (tope) => Math.min(devicePixelRatio || 1, tope);
+const trazar = (ctx, puntos) => {
+  ctx.beginPath();
+  puntos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+};
+
+// Ruido de papel: ruido chico ampliado = grumos; sin ampliar = grano. `fino` le suma ruido sin ampliar.
+function ruido(lado, escala, fino, s) {
+  const az = semilla(s);
+  const chico = lienzoNuevo(lado, lado);
+  const cc = chico.getContext('2d'), datos = cc.createImageData(lado, lado);
+  for (let i = 3; i < datos.data.length; i += 4) datos.data[i] = az() * 255;
+  cc.putImageData(datos, 0, 0);
+  const t = lienzoNuevo(lado * escala, lado * escala), ct = t.getContext('2d');
+  ct.imageSmoothingEnabled = escala > 1;
+  ct.imageSmoothingQuality = 'high';
+  ct.drawImage(chico, 0, 0, t.width, t.height);
+  if (fino) {
+    const d = ct.getImageData(0, 0, t.width, t.height);
+    for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] * (1 - fino) + az() * 255 * fino;
+    ct.putImageData(d, 0, 0);
+  }
+  return t;
+}
+// Grumos de las cintas y del sendero (se generan una vez)
+let grumos = null;
+const texturaGrumos = () => (grumos ??= ruido(40, 8, 0, 13));
+
+// Contorno de una pincelada: el eje corrido a cada lado según el ancho en cada punto
+function silueta(eje, ancho) {
+  const izq = [], der = [];
+  eje.forEach(([x, y], i) => {
+    const [xa, ya] = eje[Math.max(0, i - 1)], [xb, yb] = eje[Math.min(eje.length - 1, i + 1)];
+    const dl = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / dl, ny = (xb - xa) / dl, w = ancho(i);
+    izq.push([x + nx * w, y + ny * w]); der.push([x - nx * w, y - ny * w]);
+  });
+  return izq.concat(der.reverse());
+}
+
+// Pincel que pinta un contorno como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// tinta(a, ctx) da el color con opacidad a.
+function pincel(PW, PH, dpr) {
+  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
+  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
+  const patron = cl.createPattern(texturaGrumos(), 'repeat');
+  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
+  cm.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return (contorno, tinta, destino) => {
+    cm.clearRect(0, 0, PW, PH);
+    trazar(cm, contorno); cm.fillStyle = '#000'; cm.fill();
+    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
+    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
+    teñir(cl, tinta, .55);
+    // Borde: el pigmento se junta al secarse
+    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
+    cb.drawImage(mascara, 0, 0);
+    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
+    teñir(cb, tinta, .4);
+    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
+    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
+    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
+    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+  };
+}
+
 /* ---------- Pastillas: los colores de las tierras ----------
    Viven en la cajita del taller y también ubican los puntos del mapa. */
 const pastillas = [...document.querySelectorAll('.caja .pastilla')];
@@ -269,7 +346,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const pintarGesso = () => {
       const r = gesso.getBoundingClientRect();
       if (!r.width) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = densidad(DENSIDAD_MAX);
       gesso.width = Math.round(r.width * dpr);
       gesso.height = Math.round(r.height * dpr);
       const g = gesso.getContext('2d');
@@ -387,8 +464,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
   if (lienzo && pastillas.length) {
     bordeDePapel(lienzo.parentElement, 21);
     const ctx = lienzo.getContext('2d');
-    const nuevoCanvas = () => document.createElement('canvas');
-    const fija = nuevoCanvas(), mascara = nuevoCanvas(), lavado = nuevoCanvas(), borde = nuevoCanvas();
+    const fija = lienzoNuevo(), mascara = lienzoNuevo(), lavado = lienzoNuevo(), borde = lienzoNuevo();
     const cFija = fija.getContext('2d'), cMasc = mascara.getContext('2d'), cLav = lavado.getContext('2d'), cBorde = borde.getContext('2d');
     const nombreColor = document.querySelector('.papel__color span');
     const ayuda = document.querySelector('.pinceles__ayuda');
@@ -425,25 +501,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     botonesPincel.forEach((b) => b.addEventListener('click', () => elegirPincel(b)));
     if (botonesPincel.length) elegirPincel(botonesPincel.find((b) => b.getAttribute('aria-pressed') === 'true') || botonesPincel[0]);
 
-    // Texturas del papel (se generan una vez): ruido chico ampliado = grumos; sin ampliar = grano
-    const ruido = (lado, escala, fino, s) => {
-      const az = semilla(s);
-      const chico = nuevoCanvas(); chico.width = chico.height = lado;
-      const cc = chico.getContext('2d'), datos = cc.createImageData(lado, lado);
-      for (let i = 3; i < datos.data.length; i += 4) datos.data[i] = az() * 255;
-      cc.putImageData(datos, 0, 0);
-      const t = nuevoCanvas(); t.width = t.height = lado * escala;
-      const ct = t.getContext('2d');
-      ct.imageSmoothingEnabled = escala > 1;
-      ct.imageSmoothingQuality = 'high';
-      ct.drawImage(chico, 0, 0, t.width, t.height);
-      if (fino) {
-        const d = ct.getImageData(0, 0, t.width, t.height);
-        for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] * (1 - fino) + az() * 255 * fino;
-        ct.putImageData(d, 0, 0);
-      }
-      return t;
-    };
+    // Texturas del papel (se generan una vez)
     const texturas = { grumos: ruido(16, 24, 0, 3), textura: ruido(64, 6, .45, 5), grano: ruido(160, 1, 0, 9) };
 
     const vaciar = (c) => {
@@ -455,10 +513,10 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const medir = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width) return;
-      const anterior = nuevoCanvas();
+      const anterior = lienzoNuevo();
       anterior.width = fija.width; anterior.height = fija.height;
       if (ancho) anterior.getContext('2d').drawImage(fija, 0, 0);
-      dpr = Math.min(devicePixelRatio || 1, 1.5);
+      dpr = densidad(DENSIDAD_LIVIANA);
       ancho = r.width;
       const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
       for (const c of [lienzo, fija, mascara, lavado, borde]) { c.width = W; c.height = H; }
@@ -627,7 +685,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const botonDeshacer = document.querySelector('.papel__deshacer');
     const actualizarDeshacer = () => { if (botonDeshacer) botonDeshacer.disabled = historial.length === 0; };
     function guardarEstado() {
-      const copia = nuevoCanvas();
+      const copia = lienzoNuevo();
       copia.width = fija.width; copia.height = fija.height;
       copia.getContext('2d').drawImage(fija, 0, 0);
       historial.push(copia);
@@ -666,7 +724,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       return false;
     };
     const componer = () => new Promise((ok) => {
-      const W = fija.width, H = fija.height, c = nuevoCanvas();
+      const W = fija.width, H = fija.height, c = lienzoNuevo();
       c.width = W; c.height = H;
       const x = c.getContext('2d');
       x.fillStyle = '#FBF8F1'; x.fillRect(0, 0, W, H);
@@ -784,7 +842,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   cajon.addEventListener('click', (e) => { if (e.target === cajon) cajon.close(); });
 });
 
-/* ---------- Panel de ajustes de prueba: texturas y cantidad de texto ---------- */
+/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas y cantidad de texto ---------- */
 {
   const raiz = document.documentElement;
   const panel = document.querySelector('.ajustes__panel'), abrir = document.querySelector('.ajustes__abrir');
@@ -801,7 +859,9 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
     guardarPref(clave, valor);
   };
   botonesOpcion.forEach((b) => b.addEventListener('click', () => ponerOpcion(b.dataset.opcion, b.dataset.valor)));
-  new Set(botonesOpcion.map((b) => b.dataset.opcion)).forEach((clave) => ponerOpcion(clave, raiz.dataset[clave]));
+  new Set(botonesOpcion.map((b) => b.dataset.opcion)).forEach((clave) => {
+    ponerOpcion(clave, raiz.dataset[clave] ?? botonesOpcion.find((b) => b.dataset.opcion === clave).dataset.valor);
+  });
 
   const botonesTxt = [...document.querySelectorAll('[data-textos]')];
   const ponerTextos = (modo) => {
@@ -824,66 +884,6 @@ function bordeRoto(el, s, amp = 1.8) {
   el.style.clipPath = `polygon(${pts.join(', ')})`;
 }
 document.querySelectorAll('.revoque__placa').forEach((el, i) => bordeRoto(el, 50 + i));
-
-/* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
-// Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
-const PIGMENTOS_VIVOS = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
-const lienzoNuevo = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const trazar = (ctx, puntos) => {
-  ctx.beginPath();
-  puntos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-};
-
-// Grumos del papel: ruido chico ampliado, para que el pigmento no quede parejo
-let grumos = null;
-function texturaGrumos() {
-  if (grumos) return grumos;
-  const az = semilla(13), c = lienzoNuevo(40, 40);
-  const cc = c.getContext('2d'), d = cc.createImageData(40, 40);
-  for (let i = 3; i < d.data.length; i += 4) d.data[i] = az() * 255;
-  cc.putImageData(d, 0, 0);
-  grumos = lienzoNuevo(320, 320);
-  const ct = grumos.getContext('2d'); ct.imageSmoothingQuality = 'high'; ct.drawImage(c, 0, 0, 320, 320);
-  return grumos;
-}
-
-// Contorno de una pincelada: el eje corrido a cada lado según el ancho en cada punto
-function silueta(eje, ancho) {
-  const izq = [], der = [];
-  eje.forEach(([x, y], i) => {
-    const [xa, ya] = eje[Math.max(0, i - 1)], [xb, yb] = eje[Math.min(eje.length - 1, i + 1)];
-    const dl = Math.hypot(xb - xa, yb - ya) || 1, nx = -(yb - ya) / dl, ny = (xb - xa) / dl, w = ancho(i);
-    izq.push([x + nx * w, y + ny * w]); der.push([x - nx * w, y - ny * w]);
-  });
-  return izq.concat(der.reverse());
-}
-
-// Pincel que pinta un contorno como acuarela: lavado transparente, borde más cargado y grumos del papel.
-// tinta(a, ctx) da el color con opacidad a.
-function pincel(PW, PH, dpr) {
-  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
-  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
-  const patron = cl.createPattern(texturaGrumos(), 'repeat');
-  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
-  cm.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return (contorno, tinta, destino) => {
-    cm.clearRect(0, 0, PW, PH);
-    trazar(cm, contorno); cm.fillStyle = '#000'; cm.fill();
-    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
-    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
-    teñir(cl, tinta, .55);
-    // Borde: el pigmento se junta al secarse
-    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
-    cb.drawImage(mascara, 0, 0);
-    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
-    teñir(cb, tinta, .4);
-    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
-    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
-    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
-    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
-  };
-}
 
 /* ---------- Portada: cintas de acuarela con los pigmentos de las tierras ---------- */
 // Cada cinta baja en diagonal desde arriba a la derecha y se afina en las puntas.
@@ -909,7 +909,7 @@ function cinta(k, W, H, azar) {
     const pintar = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = densidad(DENSIDAD_MAX);
       lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
       const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
       PIGMENTOS_VIVOS.forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
@@ -930,7 +930,7 @@ const degradeDePigmentos = (a, ctx) => {
 
 // Eje, anchos y acuarela completa del sendero; después se muestra de a tramos
 function trazoDelSendero(huella, W, H) {
-  const dpr = Math.min(devicePixelRatio || 1, 1.5), n = 480, azar = semilla(21);
+  const dpr = densidad(DENSIDAD_LIVIANA), n = 480, azar = semilla(21);
   const total = huella.getTotalLength();
   // La huella está dibujada en un cuadrado de 100 × 100 que se estira al tamaño del sendero
   const eje = Array.from({ length: n + 1 }, (_, i) => {
@@ -966,7 +966,7 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
   const lienzo = sendero?.querySelector('.sendero__pincelada');
   const huella = sendero?.querySelector('.sendero__huella path');
   if (lienzo && huella) {
-    const LINEA = .75; // la punta del pincel acompaña esta altura de la pantalla
+    const LINEA = .75; // el trazo avanza a medida que el sendero cruza esta altura de la pantalla
     let trazo = null, mostrado = -1;
     const avanzar = () => {
       if (!trazo) return;
