@@ -22,6 +22,16 @@
   --hueso: #EEE8DE;
   --tinta: #271A13;
   --roca-roja: #C27958;
+  /* Tonos que se repiten */
+  --panel: #F4F2EE; /* paneles claros: la cajita, los ajustes y el modo edición */
+  --papel-foto: #F3EEE6; /* papel de las fotos pegadas y de los cuadros */
+  --borde-pastilla: #E4DDD2;
+  --blanco-papel: #FBF8F2; /* borde de los puntos del mapa y del círculo de la muestra */
+  --arcilla-oscura: #5B3727; /* suelo del taller */
+  --verde-oscuro: #2F3428; /* suelo de la banda de cita */
+  --ocre-claro: #DCC48A; /* letra de la banda de cita */
+  --mapa-tinta: #231E1B;
+  --mapa-lapiz: #4F4842;
 
   --display: "Migra", "Gloock", Georgia, serif;
   --display-italica: "Migra Italic", "Playfair Display", Georgia, serif;
@@ -37,6 +47,20 @@
   --pestana-rasgado: 9px; /* ancho del borde desgarrado de las pestañas */
   --medida: 60ch;
   --margen: clamp(1.25rem, 5vw, 5rem);
+
+  /* Texturas de sus obras: la foto y su mosaico sin costuras, para fondos grandes */
+  --tex-ocre-y-cal: url("img/texturas/ocre-y-cal.jpg");
+  --tex-tierra-agrietada: url("img/texturas/tierra-agrietada.jpg");
+  --tex-revoque-gris: url("img/texturas/revoque-gris.jpg");
+  --tex-revoque-rojo: url("img/texturas/revoque-rojo.jpg");
+  --tex-arena-moteada: url("img/texturas/arena-moteada.jpg");
+  --mosaico-ocre-y-cal: url("img/texturas/ocre-y-cal-mosaico.jpg");
+  --mosaico-tierra-agrietada: url("img/texturas/tierra-agrietada-mosaico.jpg");
+  --mosaico-revoque-gris: url("img/texturas/revoque-gris-mosaico.jpg");
+  --mosaico-revoque-rojo: url("img/texturas/revoque-rojo-mosaico.jpg");
+  --mosaico-arena-moteada: url("img/texturas/arena-moteada-mosaico.jpg");
+  /* Grano del papel de acuarela: el del taller y el de la muestra de cada tierra */
+  --grano-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -113,11 +137,11 @@ a { color: inherit; }
 }
 .testigo li:nth-child(1) a, .testigo li:nth-child(2) a { color: var(--tinta); }
 /* Cada pestaña lleva la textura de su estrato, con la misma intensidad que el fondo de las secciones: así la actual se funde */
-.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal.jpg"); }
-.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada.jpg"); animation-delay: .12s; }
-.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris.jpg"); animation-delay: .24s; }
-.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); animation-delay: .36s; }
-.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); animation-delay: .48s; }
+.testigo li:nth-child(1) a { --tex-nav: var(--tex-ocre-y-cal); }
+.testigo li:nth-child(2) a { --tex-nav: var(--tex-tierra-agrietada); animation-delay: .12s; }
+.testigo li:nth-child(3) a { --tex-nav: var(--tex-revoque-gris); animation-delay: .24s; }
+.testigo li:nth-child(4) a { --tex-nav: var(--tex-revoque-rojo); animation-delay: .36s; }
+.testigo li:nth-child(5) a { --tex-nav: var(--tex-arena-moteada); animation-delay: .48s; }
 .testigo a::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: var(--tex-nav) center / cover;
@@ -373,7 +397,7 @@ a { color: inherit; }
 }
 .pegada {
   position: relative;
-  background: #F3EEE6;
+  background: var(--papel-foto);
   padding: .6rem .6rem 2.2rem;
   box-shadow: 0 10px 22px rgba(26, 17, 12, .35);
   transform: rotate(-2.5deg);
@@ -403,17 +427,17 @@ a { color: inherit; }
 .mapa__lavados use { opacity: .72; mix-blend-mode: multiply; }
 .mapa__relleno use { fill: transparent; transition: fill .25s ease; }
 .mapa__relleno use:hover { fill: rgba(35, 30, 27, .08); }
-.mapa__limites use { fill: none; stroke: #4F4842; stroke-width: 1; stroke-opacity: .8; stroke-linejoin: round; }
-.mapa__contorno use { fill: none; stroke: #231E1B; stroke-width: 5; stroke-linejoin: round; }
-.mapa__trazo use { fill: none; stroke: #231E1B; stroke-width: 1; stroke-opacity: .45; stroke-linejoin: round; }
-.mapa__nombres text, .mapa__extra text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; }
+.mapa__limites use { fill: none; stroke: var(--mapa-lapiz); stroke-width: 1; stroke-opacity: .8; stroke-linejoin: round; }
+.mapa__contorno use { fill: none; stroke: var(--mapa-tinta); stroke-width: 5; stroke-linejoin: round; }
+.mapa__trazo use { fill: none; stroke: var(--mapa-tinta); stroke-width: 1; stroke-opacity: .45; stroke-linejoin: round; }
+.mapa__nombres text, .mapa__extra text { fill: var(--mapa-lapiz); font-family: var(--fina); font-style: italic; font-weight: 300; }
 .mapa__nombres text { text-anchor: middle; }
 .mapa__nombres text.con-pin { transform: translateY(34px); }
 .mapa__lavados, .mapa__limites, .mapa__contorno, .mapa__trazo, .mapa__nombres, .mapa__extra { pointer-events: none; }
-.mapa__extra .tinta { fill: none; stroke: #231E1B; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+.mapa__extra .tinta { fill: none; stroke: var(--mapa-tinta); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .mapa__extra .sol-lavado { fill: #E6B13A; opacity: .9; mix-blend-mode: multiply; }
-.mapa__extra .sol-pupilas { fill: #231E1B; }
-.mapa__extra .marca { color: #231E1B; }
+.mapa__extra .sol-pupilas { fill: var(--mapa-tinta); }
+.mapa__extra .marca { color: var(--mapa-tinta); }
 .mapa__pines { position: absolute; inset: 0; pointer-events: none; }
 .pin {
   --pin: 2.35rem;
@@ -421,7 +445,7 @@ a { color: inherit; }
   width: var(--pin); height: var(--pin);
   margin: calc(var(--pin) / -2) 0 0 calc(var(--pin) / -2);
   padding: 0;
-  border: 2px solid #FBF8F2;
+  border: 2px solid var(--blanco-papel);
   border-radius: 50%;
   overflow: hidden;
   background: var(--c);
@@ -433,7 +457,7 @@ a { color: inherit; }
 .pin img { position: absolute; max-width: none; }
 .pin:hover, .pin:focus-visible, .pin.activo { transform: scale(1.3); z-index: 2; box-shadow: 0 0 0 3px var(--c), 0 0 0 4px rgba(35, 30, 27, .6), 0 6px 14px rgba(26, 17, 12, .4); }
 .pin.activo { z-index: 3; }
-.pin:focus-visible { outline: 2px solid #231E1B; outline-offset: 3px; }
+.pin:focus-visible { outline: 2px solid var(--mapa-tinta); outline-offset: 3px; }
 
 /* Visor de una tierra (celular): la misma cartilla que en escritorio acompaña al mapa */
 .visor-tierra { border: 0; padding: 0; background: none; width: min(92vw, 23rem); max-width: none; }
@@ -446,7 +470,7 @@ a { color: inherit; }
 .caja {
   display: grid; grid-template-columns: repeat(5, 1fr);
   gap: 1.1rem .9rem;
-  background: #F4F2EE;
+  background: var(--panel);
   color: var(--tinta);
   padding: 1.4rem 1.2rem 1.1rem;
   border-radius: 16px;
@@ -463,17 +487,17 @@ a { color: inherit; }
     radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%),
     radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%),
     var(--c);
-  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35), inset 0 -1px 2px rgba(255, 255, 255, .25), 0 0 0 4px #E4DDD2;
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35), inset 0 -1px 2px rgba(255, 255, 255, .25), 0 0 0 4px var(--borde-pastilla);
   transition: transform .25s ease, box-shadow .25s ease;
 }
 .pastilla:hover .pastilla__color { transform: translateY(-2px); }
 .pastilla[aria-pressed="true"] .pastilla__color {
-  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35), 0 0 0 4px #E4DDD2, 0 0 0 6px var(--tinta);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, .35), 0 0 0 4px var(--borde-pastilla), 0 0 0 6px var(--tinta);
 }
 .pastilla__nombre { font-size: .75rem; line-height: 1.25; text-align: center; }
 
 /* ---------- Taller: pintar con las tierras ---------- */
-.estrato--taller { --suelo: #5B3727; color: var(--hueso); }
+.estrato--taller { --suelo: var(--arcilla-oscura); color: var(--hueso); }
 .titulo-seccion {
   font-family: var(--display); font-weight: 800;
   font-size: clamp(2.25rem, 5.5vw, 4.5rem); line-height: 1; letter-spacing: -.02em;
@@ -497,7 +521,7 @@ a { color: inherit; }
 }
 /* El papel del taller y las muestras de pincel comparten la hoja */
 .papel__hoja, .muestra-pincel__trazo {
-  background: #FBF8F1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E");
+  background: #FBF8F1 var(--grano-papel);
 }
 .papel__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 /* Cinta que sostiene el papel */
@@ -555,7 +579,7 @@ a { color: inherit; }
   position: relative;
   width: 15rem;
   padding: 14px;
-  background: #F3EEE6;
+  background: var(--papel-foto);
   border: 9px solid #4A2F1F;
   box-shadow: 0 24px 34px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .15);
   cursor: zoom-in;
@@ -716,7 +740,7 @@ a { color: inherit; }
   box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
   transform: rotate(3deg);
 }
-.muestra-tierra__papel { margin: 0; padding: 1.15rem 1.15rem 1rem; background: #F8F4EC url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E"); color: var(--tinta); }
+.muestra-tierra__papel { margin: 0; padding: 1.15rem 1.15rem 1rem; background: #F8F4EC var(--grano-papel); color: var(--tinta); }
 .muestra-tierra__foto {
   position: relative; width: fit-content; max-width: 100%; margin: 0 auto; overflow: hidden;
   box-shadow: 0 0 0 1px rgba(39, 26, 19, .12), 0 3px 8px rgba(39, 26, 19, .18);
@@ -725,7 +749,7 @@ a { color: inherit; }
 .muestra-tierra__foto.cambiando { opacity: 0; }
 .muestra-tierra__foto img { display: block; width: auto; max-width: 100%; height: auto; max-height: 17rem; }
 .muestra-tierra__zona {
-  position: absolute; border: 2px solid #FBF8F2; border-radius: 50%;
+  position: absolute; border: 2px solid var(--blanco-papel); border-radius: 50%;
   box-shadow: 0 0 0 999px rgba(26, 17, 12, .28);
   transition: all .5s cubic-bezier(.3, .7, .2, 1);
 }
@@ -823,7 +847,7 @@ a { color: inherit; }
 .ajustes__abrir { padding: .6rem 1.1rem; border: 0; border-radius: 999px; background: var(--humus); color: var(--hueso); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); cursor: pointer; }
 .ajustes__panel {
   position: absolute; right: 0; bottom: calc(100% + .6rem); width: 17.5rem; padding: 1rem 1.1rem;
-  border-radius: 10px; background: #F4F2EE; box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+  border-radius: 10px; background: var(--panel); box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
 }
 .ajustes__titulo { margin: 0 0 .4rem; font-family: var(--fina); font-style: italic; font-size: 1rem; }
 .ajustes__opciones { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .9rem; }
@@ -845,12 +869,12 @@ a { color: inherit; }
 .papel__botones .boton-canto { --tam: 3.25rem; font-size: .9375rem; }
 
 /* ---------- Texturas de las obras: niveles de carga visual ---------- */
-.estrato--naturaleza { --tex: url("img/texturas/ocre-y-cal.jpg"); --mosaico: url("img/texturas/ocre-y-cal-mosaico.jpg"); --velo: rgba(39, 26, 19, .62); }
-.estrato--ancestralidad { --tex: url("img/texturas/tierra-agrietada.jpg"); --mosaico: url("img/texturas/tierra-agrietada-mosaico.jpg"); --velo: rgba(39, 26, 19, .6); }
-.estrato--esencia { --tex: url("img/texturas/revoque-gris.jpg"); --mosaico: url("img/texturas/revoque-gris-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
-.estrato--creacion { --tex: url("img/texturas/revoque-rojo.jpg"); --mosaico: url("img/texturas/revoque-rojo-mosaico.jpg"); --velo: rgba(238, 232, 222, .45); }
-.estrato--taller { --tex: url("img/texturas/tierra-agrietada.jpg"); --mosaico: url("img/texturas/tierra-agrietada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
-.estrato--arte, .estrato--roca { --tex: url("img/texturas/arena-moteada.jpg"); --mosaico: url("img/texturas/arena-moteada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
+.estrato--naturaleza { --tex: var(--tex-ocre-y-cal); --mosaico: var(--mosaico-ocre-y-cal); --velo: rgba(39, 26, 19, .62); }
+.estrato--ancestralidad { --tex: var(--tex-tierra-agrietada); --mosaico: var(--mosaico-tierra-agrietada); --velo: rgba(39, 26, 19, .6); }
+.estrato--esencia { --tex: var(--tex-revoque-gris); --mosaico: var(--mosaico-revoque-gris); --velo: rgba(238, 232, 222, .5); }
+.estrato--creacion { --tex: var(--tex-revoque-rojo); --mosaico: var(--mosaico-revoque-rojo); --velo: rgba(238, 232, 222, .45); }
+.estrato--taller { --tex: var(--tex-tierra-agrietada); --mosaico: var(--mosaico-tierra-agrietada); --velo: rgba(238, 232, 222, .5); }
+.estrato--arte, .estrato--roca { --tex: var(--tex-arena-moteada); --mosaico: var(--mosaico-arena-moteada); --velo: rgba(238, 232, 222, .5); }
 /* Fondo de cada estrato: el mosaico de su textura, recortado por el mismo borde rasgado */
 .estrato::after {
   content: ""; position: absolute; left: 0; right: 0; top: -45px; bottom: 0; z-index: 0; pointer-events: none;
@@ -863,7 +887,7 @@ a { color: inherit; }
 .estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
 
 /* Sutil: la banda de la portada */
-:root:not([data-texturas="0"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
+:root:not([data-texturas="0"]) .banda { background-image: var(--tex-revoque-rojo); background-size: cover; background-position: center; background-blend-mode: soft-light; }
 
 /* Suave y Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
 :root:not([data-texturas="0"], [data-texturas="1"]) .palabra, :root:not([data-texturas="0"], [data-texturas="1"]) .titulo-seccion {
@@ -876,12 +900,12 @@ a { color: inherit; }
 :root[data-texturas="2"] { --fondo-textura: .5; }
 :root[data-texturas="3"] { --fondo-textura: 1; }
 :root:not([data-texturas="0"], [data-texturas="1"]) .pastilla__color {
-  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
+  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), var(--tex-arena-moteada);
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
 
 /* Intensa: + fondos con la textura completa y la portada revocada */
-:root[data-texturas="3"] .portada { background-image: url("img/texturas/ocre-y-cal-mosaico.jpg"); background-size: 800px auto; background-blend-mode: soft-light; }
+:root[data-texturas="3"] .portada { background-image: var(--mosaico-ocre-y-cal); background-size: 800px auto; background-blend-mode: soft-light; }
 
 @media (max-width: 760px) {
   .taller__cabeza { grid-template-columns: 1fr; }
@@ -910,10 +934,10 @@ a { color: inherit; }
   -webkit-mask: var(--veta-1) center / 100% 100% no-repeat; mask: var(--veta-1) center / 100% 100% no-repeat;
 }
 .estrato:nth-of-type(even) > .veta { -webkit-mask-image: var(--veta-2); mask-image: var(--veta-2); }
-.estrato--ancestralidad > .veta { --veta-tex: url("img/texturas/revoque-gris.jpg"); }
-.estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: url("img/texturas/tierra-agrietada.jpg"); }
-.estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: url("img/texturas/ocre-y-cal.jpg"); }
-.estrato--arte > .veta { --veta-tex: url("img/texturas/revoque-rojo.jpg"); }
+.estrato--ancestralidad > .veta { --veta-tex: var(--tex-revoque-gris); }
+.estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: var(--tex-tierra-agrietada); }
+.estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: var(--tex-ocre-y-cal); }
+.estrato--arte > .veta { --veta-tex: var(--tex-revoque-rojo); }
 :root:not([data-texturas="0"]) .veta { background: var(--veta-tex) center / 560px auto; }
 
 /* ---------- Portada: cintas de acuarela ---------- */
@@ -933,7 +957,7 @@ a { color: inherit; }
 .revoque { max-width: 44rem; filter: drop-shadow(0 16px 24px rgba(20, 12, 8, .38)); }
 .revoque__placa {
   padding: clamp(1.6rem, 3.2vw, 2.6rem) clamp(1.5rem, 3.6vw, 3rem);
-  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), url("img/texturas/revoque-gris.jpg") center / 640px auto;
+  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), var(--tex-revoque-gris) center / 640px auto;
   background-color: #E7E2DA;
   color: var(--tinta);
 }
@@ -942,8 +966,8 @@ a { color: inherit; }
 
 /* ---------- Banda de cita ---------- */
 .estrato--cita {
-  --suelo: #2F3428; --tex: url("img/texturas/revoque-gris.jpg"); --mosaico: url("img/texturas/revoque-gris-mosaico.jpg"); --velo: rgba(238, 232, 222, .45);
-  color: #DCC48A; text-align: center; overflow-x: clip;
+  --suelo: var(--verde-oscuro); --tex: var(--tex-revoque-gris); --mosaico: var(--mosaico-revoque-gris); --velo: rgba(238, 232, 222, .45);
+  color: var(--ocre-claro); text-align: center; overflow-x: clip;
   padding: clamp(6rem, 12vw, 9rem) 0;
 }
 :root:not([data-texturas="0"]) .estrato--cita::after { opacity: .75; }
@@ -968,7 +992,7 @@ a { color: inherit; }
   position: fixed; left: calc(50% + var(--testigo) / 2); top: 1rem; transform: translateX(-50%); z-index: 42;
   width: min(46rem, calc(100vw - var(--testigo) - 2rem));
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .8rem 1rem;
-  border-radius: 12px; background: #F4F2EE; color: var(--tinta); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); font-size: .875rem;
+  border-radius: 12px; background: var(--panel); color: var(--tinta); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); font-size: .875rem;
 }
 .editar__ayuda { flex: 1 1 18rem; margin: 0; }
 .editar__acciones { display: flex; flex-wrap: wrap; gap: .4rem; }
@@ -978,7 +1002,7 @@ a { color: inherit; }
 .boton-editar:disabled { opacity: .4; cursor: default; }
 .editar__foto {
   position: absolute; z-index: 41; display: flex; flex-wrap: wrap; gap: .3rem; padding: .35rem;
-  border-radius: 999px; background: #F4F2EE; box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+  border-radius: 999px; background: var(--panel); box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
 }
 .editar__foto button { min-width: 2.1rem; height: 2.1rem; padding: 0 .75rem; border: 1px solid rgba(39, 26, 19, .25); border-radius: 999px; background: none; color: var(--tinta); cursor: pointer; font-size: .8125rem; }
 .editando [data-ed] { cursor: text; }
@@ -1007,7 +1031,7 @@ a { color: inherit; }
 .papel__aviso:empty { min-height: 0; margin: 0; } /* sin aviso no deja un hueco entre las acciones y los pinceles */
 
 /* ---------- Editor de una tierra (modo edición) ---------- */
-.editor-tierra { width: min(56rem, 94vw); max-width: none; max-height: 92dvh; padding: 0; border: 0; border-radius: 14px; background: #F4F2EE; color: var(--tinta); box-shadow: 0 30px 70px rgba(0, 0, 0, .5); }
+.editor-tierra { width: min(56rem, 94vw); max-width: none; max-height: 92dvh; padding: 0; border: 0; border-radius: 14px; background: var(--panel); color: var(--tinta); box-shadow: 0 30px 70px rgba(0, 0, 0, .5); }
 .editor-tierra::backdrop { background: rgba(26, 17, 12, .7); }
 .editor-tierra__cuerpo { padding: clamp(1.25rem, 3vw, 2rem); overflow-y: auto; max-height: 92dvh; }
 .editor-tierra__cuerpo h3 { margin: 0 0 1rem; font-size: 1.6rem; }
@@ -1028,7 +1052,7 @@ a { color: inherit; }
   padding: .5rem .65rem; border: 1px solid rgba(39, 26, 19, .3); border-radius: 8px; background: #fff; color: var(--tinta); font: inherit;
 }
 .editor-tierra__color { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.editor-tierra__muestra { width: 2.6rem; height: 2.6rem; border-radius: 8px; background: var(--c, #ccc); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 3px #E4DDD2; }
+.editor-tierra__muestra { width: 2.6rem; height: 2.6rem; border-radius: 8px; background: var(--c, #ccc); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .35), 0 0 0 3px var(--borde-pastilla); }
 .editor-tierra__hex { font-size: .875rem; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
 .editor-tierra__botones { display: flex; flex-wrap: wrap; gap: .4rem; }
 .editor-tierra__estado { min-height: 1.2em; margin: 1rem 0 0; font-style: italic; font-size: .875rem; }
