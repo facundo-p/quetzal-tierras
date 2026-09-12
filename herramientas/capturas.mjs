@@ -73,8 +73,9 @@ try {
     await esperar(3500);
     await evaluar('document.fonts.ready.then(() => 1)');
     if (medidas.mobile) {
-      const { ancho, contenido } = await evaluar('({ ancho: innerWidth, contenido: document.documentElement.scrollWidth })');
-      if (contenido > ancho) desborde = `${contenido}px en una pantalla de ${ancho}px`;
+      // Se compara con el ancho emulado: si algo desborda, innerWidth crece con la página
+      const contenido = await evaluar('document.documentElement.scrollWidth');
+      if (contenido > medidas.width) desborde = `${contenido}px en una pantalla de ${medidas.width}px`;
     }
     for (const [i, selector] of secciones.entries()) await capturar(pantalla, i, selector);
   }

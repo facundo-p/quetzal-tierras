@@ -8,6 +8,7 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 - **Chrome headless:**
   - Con `#ancla` en la URL da capturas en blanco: scrollear por JS.
   - Simular un celular exige `Emulation.setDeviceMetricsOverride`, porque la ventana tiene ancho mínimo.
+  - Con emulación de celular, si algo desborda, `innerWidth` crece con la página: el desborde se mide contra el ancho emulado.
 
 ## CSS
 

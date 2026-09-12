@@ -15,6 +15,8 @@
   --verde-claro: #B4B893;
   --arcilla: #8B472E;
   --humus: #271A13;
+  --edicion: var(--edicion); /* marcas del modo edición */
+  --fondo-textura: 0; /* intensidad de la textura de fondo: la sube cada nivel de "Texturas de las obras" */
   --humus-seco: #46362F; /* el humus secado al sol: fondo de Arte y Contacto, más claro y apagado */
   --hueso: #EEE8DE;
   --tinta: #271A13;
@@ -185,7 +187,7 @@ a { color: inherit; }
 .canto img { width: 100%; height: 100%; object-fit: cover; }
 
 .canto--portada {
-  --ancho: clamp(18rem, 34vw, 32rem);
+  --ancho: clamp(12rem, 34vw, 32rem); /* en tablets, 12rem para no tapar la bajada */
   position: absolute; z-index: 2;
   width: var(--ancho); aspect-ratio: 5 / 4;
   left: calc(57.5% - var(--ancho) / 2); /* centrada sobre el borde de los paneles (1.15fr | .85fr) */
@@ -211,9 +213,10 @@ a { color: inherit; }
 .sendero[data-pincelada] .sendero__huella { visibility: hidden; }
 
 /* Texto destacado sobre una zona pintada con acuarela (la pinta script.js en --acuarela) */
-[data-acuarela] { --acuarela-aire: 1rem; position: relative; isolation: isolate; width: fit-content; padding: .45rem var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
-/* En secciones oscuras la pintura va cargada (script.js) y el texto pasa a oscuro para leerse */
-[data-acuarela-cargada] { color: var(--tinta); }
+[data-acuarela] { --acuarela-aire: 1rem; --acuarela-aire-alto: .45rem; position: relative; isolation: isolate; width: fit-content; padding: var(--acuarela-aire-alto) var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
+/* En secciones oscuras la pintura va cargada (script.js) y el texto pasa a oscuro cuando ya está pintada:
+   antes, oscuro sobre el fondo oscuro no se leería */
+[data-acuarela-cargada][data-pintada] { color: var(--tinta); transition: color .6s ease .4s; }
 [data-acuarela]::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: var(--acuarela) 0 0 / 100% 100% no-repeat;
@@ -223,7 +226,7 @@ a { color: inherit; }
   transition: -webkit-mask-position 1.8s cubic-bezier(.3, .6, .2, 1), mask-position 1.8s cubic-bezier(.3, .6, .2, 1);
 }
 [data-acuarela][data-pintada]::before { -webkit-mask-position: 0 0; mask-position: 0 0; }
-@media (prefers-reduced-motion: reduce) { [data-acuarela]::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { [data-acuarela]::before, [data-acuarela-cargada] { transition: none; } }
 /* Con la pincelada, cada foto aparece cuando el trazo llega a ella */
 .sendero[data-pincelada] .canto { transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .sendero[data-pincelada] .canto:not([data-visible]) { opacity: 0; transform: translateY(1.5rem) scale(.94); }
@@ -270,7 +273,7 @@ a { color: inherit; }
 }
 
 .texto { max-width: var(--medida); }
-.texto p { margin: 0 0 1.1em; }
+.texto p { margin-block: 0 1.1em; } /* solo vertical: data-acuarela usa el margen lateral */
 .texto h3:first-child { margin-top: 0; }
 .texto--lead { font-size: 1.1875rem; margin-bottom: clamp(2.5rem, 6vw, 4.5rem); }
 
@@ -302,7 +305,7 @@ a { color: inherit; }
   text-wrap: balance;
 }
 .manifiesto p { margin: 0; }
-.fragmentos { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.fragmentos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; }
 .fragmento { outline-offset: 6px; }
 .fragmento img { width: 100%; height: 100%; object-fit: cover; }
 .fragmento--a { grid-column: 1 / -1; aspect-ratio: 16 / 9; clip-path: polygon(3% 6%, 22% 0, 48% 4%, 71% 1%, 97% 7%, 100% 38%, 95% 64%, 99% 93%, 74% 100%, 46% 96%, 19% 100%, 2% 91%, 5% 62%, 0 33%); }
@@ -325,8 +328,8 @@ a { color: inherit; }
 }
 .muestra:nth-child(even) { width: clamp(6.5rem, 12vw, 10rem); transform: translateY(1.5rem); }
 .muestra img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-/* En pantallas anchas, las muestras van a la derecha del texto, en dos columnas */
-@media (min-width: 1100px) {
+/* En pantallas anchas, las muestras van a la derecha del texto, en dos columnas (antes de 1180 px no entran dos) */
+@media (min-width: 1180px) {
   .intro-esencia { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 4vw, 4rem); margin-bottom: clamp(4rem, 8vw, 6rem); }
   .intro-esencia .revoque, .intro-esencia .muestras { margin-bottom: 0; }
   .intro-esencia .muestra { width: clamp(7rem, 11vw, 11rem); }
@@ -615,12 +618,12 @@ a { color: inherit; }
   .testigo a { animation: none; }
   .decantar { height: auto; }
   .decantar__escena { position: static; height: auto; }
-  .testigo li, .memoria img, .cuadro, .pastilla__color, .pin, .mapa__relleno use, .sendero .canto { transition: none; }
+  .testigo li, .memoria img, .cuadro, .pastilla__color, .pin, .mapa__relleno use, .sendero[data-pincelada] .canto { transition: none; }
 }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-  .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: 1fr; }
+  .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: minmax(0, 1fr); }
   .hornacina { max-width: 22rem; }
   .decantar__escena { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .frasco { max-width: 13rem; }
@@ -824,7 +827,7 @@ a { color: inherit; }
 .estrato::after {
   content: ""; position: absolute; left: 0; right: 0; top: -39px; bottom: 0; z-index: 0; pointer-events: none;
   background: var(--mosaico) 0 0 / 800px auto repeat;
-  mix-blend-mode: soft-light; opacity: var(--fondo-textura, 0);
+  mix-blend-mode: soft-light; opacity: var(--fondo-textura);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
 }
@@ -844,16 +847,16 @@ a { color: inherit; }
 .testigo a::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: var(--tex-nav) center / cover;
-  mix-blend-mode: soft-light; opacity: var(--fondo-textura, 0);
+  mix-blend-mode: soft-light; opacity: var(--fondo-textura);
 }
 .testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
 .testigo span { position: relative; z-index: 1; }
 
 /* Sutil: la banda de la portada */
-:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
+:root:not([data-texturas="0"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
 
 /* Suave y Media: + palabras de cada estrato hechas de tierra, fondo de las secciones y pastillas */
-:root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .palabra, :root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .titulo-seccion {
+:root:not([data-texturas="0"], [data-texturas="1"]) .palabra, :root:not([data-texturas="0"], [data-texturas="1"]) .titulo-seccion {
   background-image: linear-gradient(var(--velo), var(--velo)), var(--tex);
   background-size: cover; background-position: center;
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -862,7 +865,7 @@ a { color: inherit; }
 :root[data-texturas="1.5"] { --fondo-textura: .25; }
 :root[data-texturas="2"] { --fondo-textura: .5; }
 :root[data-texturas="3"] { --fondo-textura: 1; }
-:root:is([data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .pastilla__color {
+:root:not([data-texturas="0"], [data-texturas="1"]) .pastilla__color {
   background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
@@ -911,7 +914,7 @@ a { color: inherit; }
 .estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: url("img/texturas/tierra-agrietada.jpg"); }
 .estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: url("img/texturas/ocre-y-cal.jpg"); }
 .estrato--arte > .veta { --veta-tex: url("img/texturas/revoque-rojo.jpg"); }
-:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .veta { background: var(--veta-tex) center / 560px auto; }
+:root:not([data-texturas="0"]) .veta { background: var(--veta-tex) center / 560px auto; }
 
 /* ---------- Portada: cintas de acuarela ---------- */
 .cintas {
@@ -943,7 +946,7 @@ a { color: inherit; }
   color: #DCC48A; text-align: center; overflow-x: clip;
   padding: clamp(6rem, 12vw, 9rem) 0;
 }
-:root:is([data-texturas="1"], [data-texturas="1.5"], [data-texturas="2"], [data-texturas="3"]) .estrato--cita::after { opacity: .75; }
+:root:not([data-texturas="0"]) .estrato--cita::after { opacity: .75; }
 .cita-grande { margin: 0 auto; max-width: 25em; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.4vw, 2.8rem); line-height: 1.22; text-wrap: balance; }
 .cita-grande p { margin: 0; }
 .estrato--roca { overflow-x: clip; }
@@ -981,10 +984,10 @@ a { color: inherit; }
 }
 .editar__foto button { min-width: 2.1rem; height: 2.1rem; padding: 0 .75rem; border: 1px solid rgba(39, 26, 19, .25); border-radius: 999px; background: none; color: var(--tinta); cursor: pointer; font-size: .8125rem; }
 .editando [data-ed] { cursor: text; }
-.editando [data-ed]:hover { outline: 1px dashed currentColor; outline-offset: 4px; }
-.editando [data-ed]:focus { outline: 2px solid #8FA35A; outline-offset: 4px; }
+.editando [data-ed]:hover { outline: 1px dashed var(--edicion); outline-offset: 4px; }
+.editando [data-ed]:focus { outline: 2px solid var(--edicion); outline-offset: 4px; }
 .editando img[data-ed-img] { cursor: pointer; }
-.editando img[data-ed-img]:hover, .editar__elegida { outline: 3px solid #8FA35A; outline-offset: -3px; }
+.editando img[data-ed-img]:hover, .editar__elegida { outline: 3px solid var(--edicion); outline-offset: -3px; }
 :root.editando .palabra, :root.editando .titulo-seccion { background-image: none; color: inherit; }
 
 @media (max-width: 760px) {
@@ -1020,7 +1023,7 @@ a { color: inherit; }
   box-shadow: 0 0 0 999px rgba(26, 17, 12, .35), 0 0 0 1px rgba(0, 0, 0, .4) inset;
 }
 .editor-tierra__zona:active { cursor: grabbing; }
-.editor-tierra__zona:focus-visible { outline: 3px solid #8FA35A; outline-offset: 3px; }
+.editor-tierra__zona:focus-visible { outline: 3px solid var(--edicion); outline-offset: 3px; }
 .editor-tierra__campos { display: grid; gap: .9rem; }
 .editor-tierra__ayuda { margin: 0; font-style: italic; font-size: .9375rem; }
 .editor-tierra__campo { display: grid; gap: .3rem; font-size: .875rem; }

@@ -1016,10 +1016,11 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
       const r = sendero.getBoundingClientRect(), fin = trazo.largos.at(-1);
       const p = reducido ? 1 : clamp((innerHeight * LINEA - r.top) / r.height);
       const k = p ? trazo.largos.findIndex((l) => l >= p * fin) : -1;
+      // Una foto también aparece si ya se ve entera, aunque el trazo todavía no haya llegado
+      cantos.forEach((c, i) => c.toggleAttribute('data-visible', k >= umbrales[i] || r.top + c.offsetTop + c.offsetHeight <= innerHeight));
       if (k === mostrado) return;
       mostrado = k;
       mostrarTrazo(lienzo.getContext('2d'), trazo, k);
-      cantos.forEach((c, i) => c.toggleAttribute('data-visible', k >= umbrales[i]));
     };
     new ResizeObserver(() => {
       if (!sendero.clientWidth || !sendero.clientHeight) return;
@@ -1052,10 +1053,10 @@ function pinceladaHorizontal(W, alto, y, azar) {
 }
 // Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto, pintadas de una pasada.
 // Arriba y abajo queda un margen de .3 filas para que las puntas no se corten.
-function zonaPintada(W, H, color, s, altoPincelada, carga = 1) {
-  const dpr = densidad(DENSIDAD_MAX), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
+function zonaPintada(W, H, color, s, filas, carga = 1) {
+  const dpr = densidad(DENSIDAD_LIVIANA), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
   const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
-  const filas = Math.max(1, Math.round(H / altoPincelada)), alto = H / (filas + .6), margen = alto * .3;
+  const alto = H / (filas + .6), margen = alto * .3;
   const pinceladas = Array.from({ length: filas }, (_, f) => pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar));
   pintar(pinceladas, (a) => rgba(color, Math.min(1, a * carga)), ctx);
   return lienzo;
@@ -1063,13 +1064,27 @@ function zonaPintada(W, H, color, s, altoPincelada, carga = 1) {
 {
   const ALTO_PINCELADA = 48; // px: una pincelada cada línea y media de texto, así ninguna línea queda en una punta
   const CARGA_FONDO_OSCURO = 1.6; // más pigmento sobre fondos oscuros, para que el texto oscuro se lea
+  const SEMILLA_ZONAS = 30; // cada texto, su propia semilla: las pinceladas no se repiten
+  const CAMBIO_MINIMO = .15; // se repinta si cambian las filas o el ancho más que esto: el lavado se estira bien
   const destacados = [...document.querySelectorAll('[data-acuarela]')];
+  const pinturas = new WeakMap(); // elemento → { W, filas, url } de la pintura vigente
   const pintarZona = (el) => {
-    if (!el.offsetWidth || !el.offsetHeight) return;
-    const color = PIGMENTOS_VIVOS[el.dataset.acuarela] ?? PIGMENTOS_VIVOS.ocre;
+    const W = el.offsetWidth, H = el.offsetHeight;
+    if (!W || !H) return;
+    const filas = Math.max(1, Math.round(H / ALTO_PINCELADA)), antes = pinturas.get(el);
+    if (antes && antes.filas === filas && Math.abs(W - antes.W) / antes.W < CAMBIO_MINIMO) return;
+    const color = PIGMENTOS_VIVOS[el.dataset.acuarela];
+    if (!color) console.warn(`data-acuarela: no hay un pigmento llamado "${el.dataset.acuarela}"`);
     const carga = el.hasAttribute('data-acuarela-cargada') ? CARGA_FONDO_OSCURO : 1;
-    const lienzo = zonaPintada(el.offsetWidth, el.offsetHeight, color, 30 + destacados.indexOf(el), ALTO_PINCELADA, carga);
-    el.style.setProperty('--acuarela', `url(${lienzo.toDataURL()})`);
+    const lienzo = zonaPintada(W, H, color ?? PIGMENTOS_VIVOS.ocre, SEMILLA_ZONAS + destacados.indexOf(el), filas, carga);
+    const pintura = { W, filas, url: antes?.url };
+    pinturas.set(el, pintura);
+    lienzo.toBlob((imagen) => {
+      if (pinturas.get(el) !== pintura) return; // mientras tanto llegó una pintura más nueva
+      pintura.url = URL.createObjectURL(imagen);
+      el.style.setProperty('--acuarela', `url(${pintura.url})`);
+      if (antes?.url) URL.revokeObjectURL(antes.url);
+    });
   };
   // Se pinta de izquierda a derecha la primera vez que el texto entra en pantalla
   const alVerse = new IntersectionObserver((entradas) => entradas.forEach((e) => {

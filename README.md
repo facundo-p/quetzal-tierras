@@ -41,7 +41,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 - **Sendero de Naturaleza:** una pincelada de acuarela que se pinta mientras se baja la página, y cada foto aparece cuando el trazo llega a ella. El recorrido sale de la huella punteada (`.sendero__huella`), que queda como respaldo sin JS.
 - **Frasco de Esencia:** la escena queda fija una pantalla mientras el scroll lo decanta (`--recorrido-frasco`). Al lado está la invitación al taller por WhatsApp.
 - **Testigo (pestañas de las secciones):** la pestaña actual crece, toma el color y la textura de la sección y se funde con ella; las demás se atenúan.
-- **Textos sobre acuarela:** `data-acuarela="<pigmento>"` en un texto pinta detrás una zona de pinceladas, que se revela al aparecer. El pigmento es una clave de `PIGMENTOS_VIVOS` (`rocaRoja`, `ocre`, `cerroRosado`…). En secciones oscuras se suma `data-acuarela-cargada`: más pigmento y texto oscuro. Hoy lo tienen ocho textos, de Naturaleza a Contacto.
+- **Textos sobre acuarela:** `data-acuarela="<pigmento>"` en un texto pinta detrás una zona de pinceladas, que se revela al aparecer. El pigmento es una clave de `PIGMENTOS_VIVOS` (`rocaRoja`, `ocre`, `cerroRosado`…). En secciones oscuras se suma `data-acuarela-cargada`: más pigmento y texto oscuro. Hoy lo tienen nueve textos, de Naturaleza a Contacto (uno en el manifiesto).
 - **Kit de experiencia:** en "Pintá con estas tierras", una invitación a consultar por WhatsApp por los kits, con la foto de un kit de ejemplo.
 - **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `script.js`.
 - **Mapa en el celular:** tocar un punto abre la misma cartilla que en escritorio se ve al costado del mapa.
