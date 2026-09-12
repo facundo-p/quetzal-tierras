@@ -247,28 +247,33 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 }
 
 /* ---------- Esencia: el frasco decanta al bajar ---------- */
+// Capas del sedimento: cuántas partículas, de qué radio, en qué franja se asientan, de qué colores y cuándo caen
+const CAPAS_DEL_FRASCO = [
+  { n: 42, r: [1.6, 2.9], y: [262, 300], colores: ['#8A6148', '#B99972', '#6F4E3A'], demora: 0, duracion: .5 },
+  { n: 55, r: [.9, 1.5], y: [221, 256], colores: ['#C27958', '#A85E40'], demora: .25, duracion: .6 },
+  { n: 16, r: [1.2, 2], y: [81, 90], colores: ['#472517'], demora: .15, duracion: .6 },
+];
+// Partículas del frasco: arrancan revueltas en el agua y caen a la franja de su capa
+function crearParticulas(grupo, azar) {
+  const entre = (a, b) => a + (b - a) * azar();
+  const particulas = [];
+  for (const t of CAPAS_DEL_FRASCO) {
+    for (let i = 0; i < t.n; i++) {
+      const el = document.createElementNS(SVG_NS, 'circle');
+      const x0 = entre(42, 178);
+      el.setAttribute('r', entre(...t.r).toFixed(2));
+      el.setAttribute('fill', t.colores[Math.floor(azar() * t.colores.length)]);
+      grupo.appendChild(el);
+      particulas.push({ el, x0, y0: entre(95, 295), x1: clamp(x0 + entre(-14, 14), 42, 178), y1: entre(...t.y), demora: t.demora + entre(0, .15), duracion: t.duracion });
+    }
+  }
+  return particulas;
+}
 {
   const frasco = document.querySelector('.frasco');
   const grupo = frasco?.querySelector('.particulas');
   if (frasco && grupo) {
-    const azar = semilla(42);
-    const entre = (a, b) => a + (b - a) * azar();
-    const tipos = [
-      { n: 42, r: [1.6, 2.9], y: [262, 300], colores: ['#8A6148', '#B99972', '#6F4E3A'], demora: 0, duracion: .5 },
-      { n: 55, r: [.9, 1.5], y: [221, 256], colores: ['#C27958', '#A85E40'], demora: .25, duracion: .6 },
-      { n: 16, r: [1.2, 2], y: [81, 90], colores: ['#472517'], demora: .15, duracion: .6 },
-    ];
-    const particulas = [];
-    for (const t of tipos) {
-      for (let i = 0; i < t.n; i++) {
-        const el = document.createElementNS(SVG_NS, 'circle');
-        const x0 = entre(42, 178);
-        el.setAttribute('r', entre(...t.r).toFixed(2));
-        el.setAttribute('fill', t.colores[Math.floor(azar() * t.colores.length)]);
-        grupo.appendChild(el);
-        particulas.push({ el, x0, y0: entre(95, 295), x1: clamp(x0 + entre(-14, 14), 42, 178), y1: entre(...t.y), demora: t.demora + entre(0, .15), duracion: t.duracion });
-      }
-    }
+    const particulas = crearParticulas(grupo, semilla(42));
     const capa = (sel) => frasco.querySelector(sel);
     const arena = capa('.capa--arena'), pigmento = capa('.capa--pigmento'), organica = capa('.capa--organica');
     const turbio = capa('.turbio');
@@ -295,6 +300,78 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     if (reducido) dibujar(1);
     else alScrollear(() => dibujar(avance()));
   }
+}
+
+/* ---------- Gesso: pinceladas de pintura blanca detrás del mapa ---------- */
+const GESSO = '#F9F6EF', GESSO_RGB = '249, 246, 239'; // el mismo blanco: opaco para el cuerpo, con alfa para las cerdas
+
+// Una pasada de pincel de lado a lado: sus extremos y la altura de cada fibra (t va de un borde al otro)
+function pasadaDeGesso(k, pasadas, W, H, ancho, azar) {
+  const yc = ((k + .5) * H) / pasadas + (azar() - .5) * ancho * .12;
+  const corrimiento = (k % 2 ? 1 : -1) * W * .01;
+  const x0 = W * (.005 + azar() * .03) + corrimiento, x1 = W * (.965 + azar() * .03) + corrimiento;
+  const fase = azar() * 6.28, amp = ancho * .07, inclinacion = (azar() - .5) * ancho * .15;
+  const yEn = (x, t) => yc + (t - .5) * ancho + Math.sin((x / W) * 3.2 + fase) * amp + ((x - x0) / (x1 - x0) - .5) * inclinacion;
+  return { x0, x1, yEn };
+}
+
+// Cuerpo de la pincelada: pintura cargada, opaca, con los extremos deshilachados
+function cuerpoDeGesso(g, { x0, x1, yEn }, W, azar) {
+  const xa = x0 + W * .03, xb = x1 - W * .03;
+  g.fillStyle = GESSO;
+  g.beginPath();
+  for (let x = xa; x <= xb; x += 8) g.lineTo(x, yEn(x, .08));
+  for (let t = .08; t <= .92; t += .04) { const x = xb - azar() * W * .04; g.lineTo(x, yEn(x, t)); }
+  for (let x = xb; x >= xa; x -= 8) g.lineTo(x, yEn(x, .92));
+  for (let t = .92; t >= .08; t -= .04) { const x = xa + azar() * W * .04; g.lineTo(x, yEn(x, t)); }
+  g.closePath();
+  g.fill();
+}
+
+// Cerdas: bordes secos y alguna veta de tono en el interior
+function cerdasDeGesso(g, { x0, x1, yEn }, W, ancho, azar) {
+  const cerdas = Math.round(ancho / 2.4);
+  for (let j = 0; j < cerdas; j++) {
+    const t = j / (cerdas - 1), borde = Math.abs(t - .5) * 2;
+    const interior = borde < .6;
+    if (interior && azar() > .22) continue;
+    const alfa = interior ? .18 + azar() * .3 : (.45 + .55 * (1 - borde ** 3)) * (.6 + azar() * .4);
+    const tono = interior ? (azar() > .5 ? '255, 253, 249' : '232, 226, 214') : GESSO_RGB;
+    const xs = x0 + azar() * W * .07 * (.2 + borde), xe = x1 - azar() * W * .09 * (.2 + borde);
+    g.strokeStyle = `rgba(${tono}, ${alfa.toFixed(3)})`;
+    g.lineWidth = 1.2 + azar() * 2.2;
+    g.setLineDash(borde > .82 ? [30 + azar() * 120, 2 + azar() * 10] : []);
+    g.beginPath();
+    for (let x = xs; x <= xe; x += 6) {
+      const y = yEn(x, t) + (azar() - .5) * .8;
+      if (x === xs) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+}
+
+// El gesso cubre el lienzo con pasadas de pincel (siempre las mismas: la semilla es fija)
+function pintarGesso(lienzo) {
+  const r = lienzo.getBoundingClientRect();
+  if (!r.width) return;
+  const dpr = densidad(DENSIDAD_MAX);
+  lienzo.width = Math.round(r.width * dpr);
+  lienzo.height = Math.round(r.height * dpr);
+  const g = lienzo.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.lineCap = 'round';
+  const W = r.width, H = r.height, azar = semilla(7);
+  const pasadas = Math.max(4, Math.round(H / (W * .42)));
+  const ancho = (H / pasadas) * 1.45;
+  // Base pareja en el centro: entre pasada y pasada no quedan huecos (los bordes los definen las pinceladas)
+  g.fillStyle = GESSO;
+  g.fillRect(W * .12, H * .06, W * .76, H * .88);
+  for (let k = 0; k < pasadas; k++) {
+    const pasada = pasadaDeGesso(k, pasadas, W, H, ancho, azar);
+    cuerpoDeGesso(g, pasada, W, azar);
+    cerdasDeGesso(g, pasada, W, ancho, azar);
+  }
+  g.setLineDash([]);
 }
 
 /* ---------- Creación: de dónde vienen estas tierras ----------
@@ -353,58 +430,81 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       }
     };
 
-    // Puntos del mapa y acuarela de cada provincia, a partir de las pastillas (se rehace si se editan las tierras)
-    const dibujarPuntos = () => {
+    // Una tierra con punto exacto (data-lat, data-lon) no se reparte con las demás de su provincia
+    const tienePunto = (p) => p.dataset.lat && p.dataset.lon;
+    // Provincias escritas a mano ("rio negro", "CABA") pasan a su nombre en el mapa
+    const normalizarProvincias = () => {
+      for (const p of pastillas) {
+        const n = oficiales.get(clave(p.dataset.provincia));
+        if (n) p.dataset.provincia = n;
+      }
+    };
+    const agruparPorProvincia = () => {
+      const grupos = new Map();
+      for (const p of pastillas) {
+        if (tienePunto(p)) continue;
+        grupos.set(p.dataset.provincia, [...(grupos.get(p.dataset.provincia) || []), p]);
+      }
+      return grupos;
+    };
+    // Dónde va el punto de una tierra, en coordenadas del mapa (null si su provincia no está)
+    const baseDe = (p, prov) => {
+      if (tienePunto(p)) return proyectar(Number(p.dataset.lat), Number(p.dataset.lon));
+      if (prov) return [Number(prov.dataset.cx), Number(prov.dataset.cy)];
+      console.warn(`No encuentro la provincia "${p.dataset.provincia}" para el color ${nombreDe(p)}`);
+      return null;
+    };
+    // La provincia se pinta con acuarela del pigmento. Cada mano (k) se corre un poco y cambia de filtro: los colores se mezclan
+    const lavarProvincia = (prov, p, k) => {
+      const capa = document.createElementNS(SVG_NS, 'use');
+      capa.setAttribute('href', prov.getAttribute('href'));
+      capa.setAttribute('filter', `url(#acuarela-${(k % 3) + 1})`);
+      capa.setAttribute('transform', `translate(${k * 1.6} ${k * -1.2})`);
+      capa.style.fill = colorDe(p);
+      lavados.append(capa);
+      nombres.get(p.dataset.provincia)?.classList.add('con-pin');
+    };
+    // El punto de una tierra: un botón con su foto encuadrada en la zona del color
+    const crearPin = (p) => {
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pin';
+      pin.dataset.tierra = p.dataset.tierra || '';
+      pin.style.setProperty('--c', colorDe(p));
+      pin.setAttribute('aria-label', `${nombreDe(p)}, ${p.dataset.provincia}. Ver la foto`);
+      const img = document.createElement('img');
+      img.alt = '';
+      img.addEventListener('load', () => encuadrar(img, zonaDe(p)));
+      img.src = p.dataset.foto;
+      pin.append(img);
+      pin.addEventListener('click', () => abrir(p));
+      pin.addEventListener('pointerenter', () => mostrar(p.dataset.provincia));
+      pin.addEventListener('pointerleave', () => mostrar());
+      return pin;
+    };
+    const vaciarPuntos = () => {
       capaPines.replaceChildren();
       lavados.replaceChildren();
       nombres.forEach((el) => el.classList.remove('con-pin'));
       pines.length = 0;
       pinDe.clear();
-      for (const p of pastillas) {
-        const n = oficiales.get(clave(p.dataset.provincia));
-        if (n) p.dataset.provincia = n;
-      }
-      const grupos = new Map();
-      for (const p of pastillas) {
-        if (p.dataset.lat && p.dataset.lon) continue;
-        grupos.set(p.dataset.provincia, [...(grupos.get(p.dataset.provincia) || []), p]);
-      }
+    };
+    // Puntos del mapa y acuarela de cada provincia, a partir de las pastillas (se rehace si se editan las tierras)
+    const dibujarPuntos = () => {
+      vaciarPuntos();
+      normalizarProvincias();
+      const grupos = agruparPorProvincia();
       const manos = new Map(); // cuántas capas de acuarela lleva cada provincia
       for (const p of pastillas) {
         const prov = provincias.get(p.dataset.provincia);
-        let base;
-        if (p.dataset.lat && p.dataset.lon) base = proyectar(Number(p.dataset.lat), Number(p.dataset.lon));
-        else if (prov) base = [Number(prov.dataset.cx), Number(prov.dataset.cy)];
-        else {
-          console.warn(`No encuentro la provincia "${p.dataset.provincia}" para el color ${nombreDe(p)}`);
-          continue;
-        }
-        // La provincia se pinta con acuarela de ese pigmento; varios colores se superponen y mezclan
+        const base = baseDe(p, prov);
+        if (!base) continue;
         if (prov) {
           const k = manos.get(prov) || 0;
           manos.set(prov, k + 1);
-          const capa = document.createElementNS(SVG_NS, 'use');
-          capa.setAttribute('href', prov.getAttribute('href'));
-          capa.setAttribute('filter', `url(#acuarela-${(k % 3) + 1})`);
-          capa.setAttribute('transform', `translate(${k * 1.6} ${k * -1.2})`);
-          capa.style.fill = colorDe(p);
-          lavados.append(capa);
-          nombres.get(p.dataset.provincia)?.classList.add('con-pin');
+          lavarProvincia(prov, p, k);
         }
-        const pin = document.createElement('button');
-        pin.type = 'button';
-        pin.className = 'pin';
-        pin.dataset.tierra = p.dataset.tierra || '';
-        pin.style.setProperty('--c', colorDe(p));
-        pin.setAttribute('aria-label', `${nombreDe(p)}, ${p.dataset.provincia}. Ver la foto`);
-        const img = document.createElement('img');
-        img.alt = '';
-        img.addEventListener('load', () => encuadrar(img, zonaDe(p)));
-        img.src = p.dataset.foto;
-        pin.append(img);
-        pin.addEventListener('click', () => abrir(p));
-        pin.addEventListener('pointerenter', () => mostrar(p.dataset.provincia));
-        pin.addEventListener('pointerleave', () => mostrar());
+        const pin = crearPin(p);
         capaPines.append(pin);
         pinDe.set(p, pin);
         const grupo = grupos.get(p.dataset.provincia) || [p];
@@ -425,63 +525,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
     // Pinceladas de pintura blanca detrás del mapa
     const gesso = mapa.querySelector('.mapa__gesso');
-    const GESSO = '#F9F6EF', GESSO_RGB = '249, 246, 239'; // el mismo blanco: opaco para el cuerpo, con alfa para las cerdas
-    const pintarGesso = () => {
-      const r = gesso.getBoundingClientRect();
-      if (!r.width) return;
-      const dpr = densidad(DENSIDAD_MAX);
-      gesso.width = Math.round(r.width * dpr);
-      gesso.height = Math.round(r.height * dpr);
-      const g = gesso.getContext('2d');
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.lineCap = 'round';
-      const W = r.width, H = r.height, azar = semilla(7);
-      const pasadas = Math.max(4, Math.round(H / (W * .42)));
-      const ancho = (H / pasadas) * 1.45;
-      // Base pareja en el centro: entre pasada y pasada no quedan huecos (los bordes los definen las pinceladas)
-      g.fillStyle = GESSO;
-      g.fillRect(W * .12, H * .06, W * .76, H * .88);
-      for (let k = 0; k < pasadas; k++) {
-        const yc = ((k + .5) * H) / pasadas + (azar() - .5) * ancho * .12;
-        const corrimiento = (k % 2 ? 1 : -1) * W * .01;
-        const x0 = W * (.005 + azar() * .03) + corrimiento, x1 = W * (.965 + azar() * .03) + corrimiento;
-        const fase = azar() * 6.28, amp = ancho * .07, inclinacion = (azar() - .5) * ancho * .15;
-        const yEn = (x, t) => yc + (t - .5) * ancho + Math.sin((x / W) * 3.2 + fase) * amp + ((x - x0) / (x1 - x0) - .5) * inclinacion;
-
-        // Cuerpo de la pincelada: pintura cargada, opaca, con los extremos deshilachados
-        const xa = x0 + W * .03, xb = x1 - W * .03;
-        g.fillStyle = GESSO;
-        g.beginPath();
-        for (let x = xa; x <= xb; x += 8) g.lineTo(x, yEn(x, .08));
-        for (let t = .08; t <= .92; t += .04) { const x = xb - azar() * W * .04; g.lineTo(x, yEn(x, t)); }
-        for (let x = xb; x >= xa; x -= 8) g.lineTo(x, yEn(x, .92));
-        for (let t = .92; t >= .08; t -= .04) { const x = xa + azar() * W * .04; g.lineTo(x, yEn(x, t)); }
-        g.closePath();
-        g.fill();
-
-        // Cerdas: bordes secos y alguna veta de tono en el interior
-        const cerdas = Math.round(ancho / 2.4);
-        for (let j = 0; j < cerdas; j++) {
-          const t = j / (cerdas - 1), borde = Math.abs(t - .5) * 2;
-          const interior = borde < .6;
-          if (interior && azar() > .22) continue;
-          const alfa = interior ? .18 + azar() * .3 : (.45 + .55 * (1 - borde ** 3)) * (.6 + azar() * .4);
-          const tono = interior ? (azar() > .5 ? '255, 253, 249' : '232, 226, 214') : GESSO_RGB;
-          const xs = x0 + azar() * W * .07 * (.2 + borde), xe = x1 - azar() * W * .09 * (.2 + borde);
-          g.strokeStyle = `rgba(${tono}, ${alfa.toFixed(3)})`;
-          g.lineWidth = 1.2 + azar() * 2.2;
-          g.setLineDash(borde > .82 ? [30 + azar() * 120, 2 + azar() * 10] : []);
-          g.beginPath();
-          for (let x = xs; x <= xe; x += 6) {
-            const y = yEn(x, t) + (azar() - .5) * .8;
-            if (x === xs) g.moveTo(x, y); else g.lineTo(x, y);
-          }
-          g.stroke();
-        }
-      }
-      g.setLineDash([]);
-    };
-    new ResizeObserver(pintarGesso).observe(mapa);
+    new ResizeObserver(() => pintarGesso(gesso)).observe(mapa);
 
     // La tierra elegida se ve en una cartilla de pigmento: al costado del mapa en escritorio, en un visor en el celular
     const escritorio = matchMedia('(min-width: 901px)');
@@ -616,38 +660,44 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       }
     };
 
+    // Pincel seco: cada cerda deja su raya en la dirección del trazo. Si el pincel no se movió, no hay toque.
+    const estamparCerdas = (x, y, r, dx, dy) => {
+      const d = Math.hypot(dx, dy);
+      if (d < .01) return false;
+      const nx = -dy / d, ny = dx / d;
+      cMasc.lineCap = 'round';
+      for (const c of cerdas) {
+        if (Math.random() < .06) continue; // la cerda se queda sin agua y saltea
+        cMasc.globalAlpha = c.a;
+        cMasc.lineWidth = c.w;
+        cMasc.beginPath();
+        cMasc.moveTo(x - dx + nx * c.o * r, y - dy + ny * c.o * r);
+        cMasc.lineTo(x + nx * c.o * r, y + ny * c.o * r);
+        cMasc.stroke();
+      }
+      cMasc.globalAlpha = 1;
+      return true;
+    };
+    const circulo = (cx, cy, rr) => { cMasc.beginPath(); cMasc.arc(cx, cy, rr, 0, Math.PI * 2); cMasc.fill(); };
+    // Pinceles de agua: un círculo apenas irregular y, a veces, gotas que se abren al costado
+    const estamparGota = (x, y, r) => {
+      const irr = pincel.irregular;
+      circulo(x + (Math.random() - .5) * r * .06, y + (Math.random() - .5) * r * .06, r * (1 - irr / 2 + Math.random() * irr));
+      if (Math.random() < pincel.satelites) { // el agua se abre hacia los costados
+        const a = Math.random() * Math.PI * 2, dist = r * (.55 + Math.random() * .35); // cerca del trazo: se funde en el borde
+        circulo(x + Math.cos(a) * dist, y + Math.sin(a) * dist, r * (.25 + Math.random() * .2));
+      }
+      if (pincel.forma === 'mancha' && Math.random() < .05) { // flor de agua
+        const a = Math.random() * Math.PI * 2;
+        circulo(x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, r * (.35 + Math.random() * .45));
+      }
+    };
     // Suma a la máscara de la pincelada un toque del pincel (coordenadas en px de pantalla)
     const estampar = (x, y, r, dx, dy) => {
       cMasc.fillStyle = '#000';
       cMasc.strokeStyle = '#000';
-      if (pincel.forma === 'cerdas') {
-        const d = Math.hypot(dx, dy);
-        if (d < .01) return;
-        const nx = -dy / d, ny = dx / d;
-        cMasc.lineCap = 'round';
-        for (const c of cerdas) {
-          if (Math.random() < .06) continue; // la cerda se queda sin agua y saltea
-          cMasc.globalAlpha = c.a;
-          cMasc.lineWidth = c.w;
-          cMasc.beginPath();
-          cMasc.moveTo(x - dx + nx * c.o * r, y - dy + ny * c.o * r);
-          cMasc.lineTo(x + nx * c.o * r, y + ny * c.o * r);
-          cMasc.stroke();
-        }
-        cMasc.globalAlpha = 1;
-      } else {
-        const irr = pincel.irregular;
-        const circulo = (cx, cy, rr) => { cMasc.beginPath(); cMasc.arc(cx, cy, rr, 0, Math.PI * 2); cMasc.fill(); };
-        circulo(x + (Math.random() - .5) * r * .06, y + (Math.random() - .5) * r * .06, r * (1 - irr / 2 + Math.random() * irr));
-        if (Math.random() < pincel.satelites) { // el agua se abre hacia los costados
-          const a = Math.random() * Math.PI * 2, dist = r * (.55 + Math.random() * .35); // cerca del trazo: se funde en el borde
-          circulo(x + Math.cos(a) * dist, y + Math.sin(a) * dist, r * (.25 + Math.random() * .2));
-        }
-        if (pincel.forma === 'mancha' && Math.random() < .05) { // flor de agua
-          const a = Math.random() * Math.PI * 2;
-          circulo(x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, r * (.35 + Math.random() * .45));
-        }
-      }
+      if (pincel.forma === 'cerdas') { if (!estamparCerdas(x, y, r, dx, dy)) return; }
+      else estamparGota(x, y, r);
       ampliar(x, y, r * 2);
     };
 
@@ -821,27 +871,32 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     });
     // Fecha local (con toISOString, a la noche saldría la de mañana)
     const nombreArchivo = () => `pintura-quetzal-${new Date().toLocaleDateString('sv-SE')}.png`;
-    document.querySelector('.papel__descargar')?.addEventListener('click', async () => {
-      if (!hayPintura()) { avisar('Pintá algo en el papel antes de descargarlo.'); return; }
-      const blob = await componer();
-      if (!blob) { avisar('No se pudo preparar la imagen. Probá de nuevo.'); return; }
-      const descargas = await window.claude?.use?.('downloads');
-      if (descargas) {
-        try {
-          await descargas.save({ filename: nombreArchivo(), data: blob });
-          avisar('¡Listo! Tu pintura se descargó.');
-        } catch (e) {
-          avisar(e?.code === 'declined' ? '' : e?.code === 'rate_limited' ? 'Ya hay una descarga esperando tu confirmación.' : 'No se pudo descargar desde esta vista.');
-        }
-        return;
+    const DESCARGADA = '¡Listo! Tu pintura se descargó.';
+    // En claude.ai la descarga pasa por la capacidad de descargas, que pide confirmación
+    const guardarConClaude = async (descargas, blob) => {
+      try {
+        await descargas.save({ filename: nombreArchivo(), data: blob });
+        avisar(DESCARGADA);
+      } catch (e) {
+        avisar(e?.code === 'declined' ? '' : e?.code === 'rate_limited' ? 'Ya hay una descarga esperando tu confirmación.' : 'No se pudo descargar desde esta vista.');
       }
-      // Fuera de claude.ai: descarga directa del navegador
+    };
+    // Fuera de claude.ai: descarga directa del navegador
+    const descargaDirecta = (blob) => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = nombreArchivo();
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      avisar('¡Listo! Tu pintura se descargó.');
+      avisar(DESCARGADA);
+    };
+    document.querySelector('.papel__descargar')?.addEventListener('click', async () => {
+      if (!hayPintura()) { avisar('Pintá algo en el papel antes de descargarlo.'); return; }
+      const blob = await componer();
+      if (!blob) { avisar('No se pudo preparar la imagen. Probá de nuevo.'); return; }
+      const descargas = await window.claude?.use?.('downloads');
+      if (descargas) await guardarConClaude(descargas, blob);
+      else descargaDirecta(blob);
     });
     // Compartir (celulares): la pintura va directo a WhatsApp, Instagram, etc.
     const bCompartir = document.querySelector('.papel__compartir');
@@ -875,6 +930,17 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const SEMILLA_MUESTRAS = 70, BORDE_MUESTRAS = 4; // bordes rotos de las muestras, en % de su tamaño
     const botonesMuestra = [...document.querySelectorAll('.muestra-pincel')];
     botonesMuestra.forEach((b, i) => bordeRoto(b.querySelector('.muestra-pincel__trazo'), SEMILLA_MUESTRAS + i, BORDE_MUESTRAS));
+    // Pincelada de prueba en arco para una muestra de w × h, revelada en el lavado
+    const pinceladaDePrueba = (w, h, base) => {
+      const { x0, largo, y, alto } = ARCO_MUESTRA;
+      empezarPincelada({ x: w * x0, y: h * y }, base);
+      for (let i = 1; i <= PASOS_MUESTRA; i++) {
+        const t = i / PASOS_MUESTRA;
+        avanzarPincelada({ x: w * (x0 + largo * t), y: h * (y - alto * Math.sin(t * Math.PI)) }, base);
+      }
+      terminarPincelada();
+      revelar(zonaDeLaPincelada());
+    };
     const pintarMuestra = (boton) => {
       const muestra = boton.querySelector('.muestra-pincel__trazo');
       const w = muestra.offsetWidth, h = muestra.offsetHeight; // sin la rotación ni la escala de la muestra
@@ -882,14 +948,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const elegido = pincel;
       pincel = PINCELES[boton.dataset.pincel] || pincel; // las de grosor muestran el pincel elegido
       try {
-        const base = h * GROSOR_MUESTRA * (Number(boton.dataset.grosor) || 1), { x0, largo, y, alto } = ARCO_MUESTRA;
-        empezarPincelada({ x: w * x0, y: h * y }, base);
-        for (let i = 1; i <= PASOS_MUESTRA; i++) {
-          const t = i / PASOS_MUESTRA;
-          avanzarPincelada({ x: w * (x0 + largo * t), y: h * (y - alto * Math.sin(t * Math.PI)) }, base);
-        }
-        terminarPincelada();
-        revelar(zonaDeLaPincelada());
+        pinceladaDePrueba(w, h, h * GROSOR_MUESTRA * (Number(boton.dataset.grosor) || 1));
         muestra.width = Math.round(w * dpr); muestra.height = Math.round(h * dpr);
         muestra.getContext('2d').drawImage(lavado, 0, 0, muestra.width, muestra.height, 0, 0, muestra.width, muestra.height);
       } finally {
@@ -1279,278 +1338,350 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     aplicarTierras(datos.tierras || {});
   };
 
-  const iniciar = async () => {
-    const db = await window.claude?.use?.('db');
-    if (!db) return;
-    const ref = db.doc('ediciones/sitio');
+  // Lo guardado se aplica para todos al abrir la página
+  const leerGuardado = async (ref) => {
     let guardado = {};
     try {
       const snap = await ref.get();
       if (snap.exists) { guardado = structuredClone(snap.data() || {}); aplicar(guardado); }
     } catch { /* sin ediciones guardadas: queda la versión original */ }
+    return guardado;
+  };
 
-    // El almacén de archivos solo se entrega a quien puede editar: sin él, no hay botón
-    const archivos = await window.claude.use('assets');
-    if (!archivos) return;
-    const raiz = document.documentElement;
-    const abrir = document.querySelector('.editar__abrir');
-    const barra = document.querySelector('.editar__barra');
-    const estado = document.querySelector('.editar__estado');
-    const herramientas = document.querySelector('.editar__foto');
-    const selector = document.querySelector('.editar__archivo');
-    const [bGuardar, bDescartar, bListo] = ['guardar', 'descartar', 'salir'].map((a) => document.querySelector(`[data-editar="${a}"]`));
-    if (!abrir || !barra) return;
+  // Lo que comparten la barra, los textos, las fotos y el editor de tierras. Sin botón ni barra, no hay modo edición.
+  const sesionDeEdicion = (ref, archivos, guardado) => {
+    const q = (sel) => document.querySelector(sel);
+    const abrir = q('.editar__abrir'), barra = q('.editar__barra'), estado = q('.editar__estado');
+    const [bGuardar, bDescartar, bListo] = ['guardar', 'descartar', 'salir'].map((a) => q(`[data-editar="${a}"]`));
+    if (!abrir || !barra) return null;
     abrir.hidden = false;
-
-    let editando = false, sucio = false, elegida = null;
-    let cambios = copiaDeCambios();
-    const decir = (msg) => { estado.textContent = msg; };
-    const marcar = (valor) => {
-      sucio = valor;
-      bGuardar.disabled = !sucio; bDescartar.disabled = !sucio; bListo.disabled = sucio;
-      if (sucio) decir('Hay cambios sin guardar.');
+    const ed = { ref, archivos, guardado, cambios: copiaDeCambios(), editando: false, sucio: false, abrir, barra, bGuardar, bDescartar, bListo };
+    ed.decir = (msg) => { estado.textContent = msg; };
+    ed.marcar = (valor) => {
+      ed.sucio = valor;
+      bGuardar.disabled = !ed.sucio; bDescartar.disabled = !ed.sucio; bListo.disabled = ed.sucio;
+      if (ed.sucio) ed.decir('Hay cambios sin guardar.');
     };
-    const cerrarHerramientas = () => { herramientas.hidden = true; elegida?.classList.remove('editar__elegida'); elegida = null; };
+    return ed;
+  };
+
+  const guardar = async (ed) => {
+    const { cambios } = ed;
+    const datos = {
+      textos: Object.fromEntries(Object.entries(cambios.textos).map(([k, v]) => [k, limpiarHtml(v)])),
+      fotos: cambios.fotos, tamanos: cambios.tamanos, tierras: cambios.tierras, actualizado: new Date().toISOString(),
+    };
+    ed.bGuardar.disabled = true; ed.decir('Guardando…');
+    try {
+      await ed.ref.set(datos);
+      ed.guardado = structuredClone(datos);
+      ed.marcar(false); ed.decir('Cambios guardados. Ya los ve cualquiera que abra el link.');
+    } catch (e) {
+      ed.bGuardar.disabled = false;
+      ed.decir(e?.code === 'invalid_argument' ? 'Tu acceso a este link no permite guardar cambios.' : 'No se pudo guardar. Probá de nuevo en un momento.');
+    }
+  };
+
+  const descartar = (ed) => {
+    aplicar(ed.guardado);
+    textos().forEach((el) => { if (!(ed.guardado.textos || {})[el.dataset.ed] && el.dataset.htmlOriginal) el.innerHTML = el.dataset.htmlOriginal; });
+    ed.cambios = copiaDeCambios(ed.guardado);
+    ed.marcar(false); ed.decir('Se descartaron los cambios.');
+  };
+
+  // Barra de edición: entrar, guardar, descartar y salir (con cambios sin guardar no se sale)
+  const barraDeEdicion = (ed) => {
+    const raiz = document.documentElement;
     const entrar = () => {
-      editando = true;
-      cambios = copiaDeCambios(guardado);
+      ed.editando = true;
+      ed.cambios = copiaDeCambios(ed.guardado);
       raiz.classList.add('editando');
       textos().forEach((el) => { el.contentEditable = 'true'; });
-      abrir.hidden = true; barra.hidden = false;
-      decir(''); marcar(false);
+      ed.abrir.hidden = true; ed.barra.hidden = false;
+      ed.decir(''); ed.marcar(false);
     };
     const salir = () => {
-      editando = false;
+      ed.editando = false;
       raiz.classList.remove('editando');
       textos().forEach((el) => el.removeAttribute('contenteditable'));
-      cerrarHerramientas();
-      barra.hidden = true; abrir.hidden = false;
+      ed.cerrarHerramientas();
+      ed.barra.hidden = true; ed.abrir.hidden = false;
     };
-    abrir.addEventListener('click', entrar);
-    bListo.addEventListener('click', () => { if (!sucio) salir(); });
-    bDescartar.addEventListener('click', () => {
-      aplicar(guardado);
-      textos().forEach((el) => { if (!(guardado.textos || {})[el.dataset.ed] && el.dataset.htmlOriginal) el.innerHTML = el.dataset.htmlOriginal; });
-      cambios = copiaDeCambios(guardado);
-      marcar(false); decir('Se descartaron los cambios.');
-    });
-    bGuardar.addEventListener('click', async () => {
-      const datos = {
-        textos: Object.fromEntries(Object.entries(cambios.textos).map(([k, v]) => [k, limpiarHtml(v)])),
-        fotos: cambios.fotos, tamanos: cambios.tamanos, tierras: cambios.tierras, actualizado: new Date().toISOString(),
-      };
-      bGuardar.disabled = true; decir('Guardando…');
-      try {
-        await ref.set(datos);
-        guardado = structuredClone(datos);
-        marcar(false); decir('Cambios guardados. Ya los ve cualquiera que abra el link.');
-      } catch (e) {
-        bGuardar.disabled = false;
-        decir(e?.code === 'invalid_argument' ? 'Tu acceso a este link no permite guardar cambios.' : 'No se pudo guardar. Probá de nuevo en un momento.');
-      }
-    });
-    addEventListener('beforeunload', (e) => { if (sucio) e.preventDefault(); });
+    ed.abrir.addEventListener('click', entrar);
+    ed.bListo.addEventListener('click', () => { if (!ed.sucio) salir(); });
+    ed.bDescartar.addEventListener('click', () => descartar(ed));
+    ed.bGuardar.addEventListener('click', () => guardar(ed));
+    addEventListener('beforeunload', (e) => { if (ed.sucio) e.preventDefault(); });
+  };
 
-    // Textos: se escribe directo sobre la página
+  // Textos: se escribe directo sobre la página
+  const textosEditables = (ed) => {
     textos().forEach((el) => { el.dataset.htmlOriginal = el.innerHTML; });
     document.addEventListener('input', (e) => {
       const el = e.target.closest?.('[data-ed]');
-      if (!editando || !el) return;
-      cambios.textos[el.dataset.ed] = el.innerHTML;
-      marcar(true);
+      if (!ed.editando || !el) return;
+      ed.cambios.textos[el.dataset.ed] = el.innerHTML;
+      ed.marcar(true);
     });
+  };
 
-    /* Editor de una tierra: foto, zona del círculo, nombre, provincia y color */
-    let abrirEditor = null;
-    const editor = document.querySelector('.editor-tierra');
-    if (editor?.showModal) {
-      const q = (sel) => editor.querySelector(sel);
-      const eFoto = q('.editor-tierra__foto'), eImg = q('.editor-tierra__foto img'), eZona = q('.editor-tierra__zona');
-      const eTam = q('.editor-tierra__tamano'), eNombre = q('.editor-tierra__nombre'), eProv = q('.editor-tierra__provincia');
-      const eMuestra = q('.editor-tierra__muestra'), eHex = q('.editor-tierra__hex'), eEstado = q('.editor-tierra__estado'), eArchivo = q('.editor-tierra__archivo');
-      const provinciasMapa = [...new Set([...document.querySelectorAll('.mapa__relleno [data-provincia]')].map((el) => el.dataset.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
-      eProv.replaceChildren(...provinciasMapa.map((n) => new Option(n, n)));
-      let actual = null, b = null; // b: borrador de la tierra que se está editando
-      const decirEd = (m) => { eEstado.textContent = m; };
-      const medidas = () => ({ W: eImg.naturalWidth || 1, H: eImg.naturalHeight || 1 });
-      // El círculo se guarda como el recuadro que lo contiene, en fracciones del ancho y el alto de la foto
-      const semiejes = () => { const { W, H } = medidas(); const d = (b.pct / 100) * Math.min(W, H); return [d / 2 / W, d / 2 / H]; };
-      const acotar = () => { const [hx, hy] = semiejes(); b.cx = clamp(b.cx, hx, 1 - hx); b.cy = clamp(b.cy, hy, 1 - hy); };
-      const dibujar = () => {
-        acotar();
-        const [hx, hy] = semiejes();
-        Object.assign(eZona.style, { left: `${(b.cx - hx) * 100}%`, top: `${(b.cy - hy) * 100}%`, width: `${hx * 200}%`, height: `${hy * 200}%` });
-        eTam.value = String(Math.round(b.pct));
-      };
-      const desdeZona = (zona) => {
-        const [x0, y0, x1, y1] = zona.split(/\s+/).map(Number), { W, H } = medidas();
-        const d = Math.max((x1 - x0) * W, (y1 - y0) * H);
-        b.cx = (x0 + x1) / 2; b.cy = (y0 + y1) / 2; b.pct = clamp((d / Math.min(W, H)) * 100, 4, 70);
-      };
-      const aZona = () => { acotar(); const [hx, hy] = semiejes(); return [b.cx - hx, b.cy - hy, b.cx + hx, b.cy + hy].map((v) => clamp(v, 0, 1).toFixed(3)).join(' '); };
-      const pintarColor = () => { eMuestra.style.setProperty('--c', b.color); eHex.textContent = b.color.toUpperCase(); };
-      // El color es la mediana de los píxeles dentro del círculo (no se deja engañar por un brillo o una sombra)
-      const tomarColor = () => {
-        if (!eImg.naturalWidth) return;
-        const { W, H } = medidas(), k = Math.min(1, 480 / Math.max(W, H)), c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
-        const x = c.getContext('2d', { willReadFrequently: true });
-        x.drawImage(eImg, 0, 0, c.width, c.height);
-        let px;
-        try { px = x.getImageData(0, 0, c.width, c.height).data; } catch { decirEd('No se puede leer el color de esta foto.'); return; }
-        const [hx] = semiejes(), cx = b.cx * c.width, cy = b.cy * c.height, rad = hx * c.width * .92;
-        const R = [], G = [], A = [];
-        for (let yy = Math.max(0, Math.floor(cy - rad)); yy < Math.min(c.height, cy + rad); yy++) {
-          for (let xx = Math.max(0, Math.floor(cx - rad)); xx < Math.min(c.width, cx + rad); xx++) {
-            if ((xx - cx) ** 2 + (yy - cy) ** 2 > rad * rad) continue;
-            const i = (yy * c.width + xx) * 4; R.push(px[i]); G.push(px[i + 1]); A.push(px[i + 2]);
-          }
-        }
-        if (!R.length) return;
-        const mediana = (v) => v.sort((m, n) => m - n)[v.length >> 1];
-        b.color = '#' + [R, G, A].map((v) => mediana(v).toString(16).padStart(2, '0')).join('').toUpperCase();
-        pintarColor(); decirEd('Color tomado del círculo.');
-      };
-      // Mover el círculo: arrastrándolo, tocando otra parte de la foto o con las flechas
-      let arrastre = null;
-      eFoto.addEventListener('pointerdown', (e) => {
-        if (!b) return;
-        e.preventDefault(); eFoto.setPointerCapture(e.pointerId);
-        const r = eImg.getBoundingClientRect();
-        if (e.target !== eZona) { b.cx = (e.clientX - r.left) / r.width; b.cy = (e.clientY - r.top) / r.height; dibujar(); }
-        arrastre = { x: e.clientX, y: e.clientY, cx: b.cx, cy: b.cy, r };
-      });
-      eFoto.addEventListener('pointermove', (e) => {
-        if (!arrastre) return;
-        b.cx = arrastre.cx + (e.clientX - arrastre.x) / arrastre.r.width;
-        b.cy = arrastre.cy + (e.clientY - arrastre.y) / arrastre.r.height;
-        dibujar();
-      });
-      alSoltar(eFoto, () => { arrastre = null; });
-      eTam.addEventListener('input', () => { b.pct = Number(eTam.value); dibujar(); });
-      eZona.addEventListener('keydown', (e) => {
-        const paso = e.shiftKey ? .05 : .01;
-        const mov = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
-        if (mov) { e.preventDefault(); b.cx += mov[0]; b.cy += mov[1]; dibujar(); }
-        if (e.key === '+' || e.key === '=') { b.pct = clamp(b.pct + 2, 4, 70); dibujar(); }
-        if (e.key === '-') { b.pct = clamp(b.pct - 2, 4, 70); dibujar(); }
-      });
-      abrirEditor = (p) => {
-        actual = p;
-        b = { foto: p.dataset.foto, archivo: (cambios.tierras[p.dataset.tierra] || {}).archivo, color: colorDe(p), cx: .5, cy: .5, pct: 20 };
-        eNombre.value = nombreDe(p);
-        if (![...eProv.options].some((o) => o.value === p.dataset.provincia)) eProv.add(new Option(p.dataset.provincia, p.dataset.provincia), 0);
-        eProv.value = p.dataset.provincia;
-        pintarColor(); decirEd('');
-        const listo = () => { desdeZona(p.dataset.zona); dibujar(); };
-        eImg.onload = listo;
-        eImg.src = p.dataset.foto;
-        if (eImg.complete && eImg.naturalWidth) listo();
-        editor.showModal();
-      };
-      cerrable(editor);
-      editor.addEventListener('click', (e) => {
-        const accion = e.target.closest('[data-tierra-accion]')?.dataset.tierraAccion;
-        if (!accion || !actual) return;
-        if (accion === 'cancelar') editor.close();
-        if (accion === 'color') tomarColor();
-        if (accion === 'foto') eArchivo.click();
-        if (accion === 'restablecer') {
-          delete cambios.tierras[actual.dataset.tierra];
-          ponerTierra(actual, JSON.parse(actual.dataset.original));
-          document.dispatchEvent(new Event('tierras-cambiaron'));
-          marcar(true); editor.close(); decir('La tierra volvió a su versión original. Guardá para que quede.');
-        }
-        if (accion === 'aplicar') {
-          const entrada = { zona: aZona(), color: b.color, provincia: eProv.value, nombre: eNombre.value.trim().slice(0, 40) || nombreDe(actual), confirmada: true };
-          if (b.archivo) entrada.archivo = b.archivo;
-          cambios.tierras[actual.dataset.tierra] = entrada;
-          ponerTierra(actual, { ...entrada, foto: b.foto });
-          document.dispatchEvent(new Event('tierras-cambiaron'));
-          marcar(true); editor.close(); decir('Tierra actualizada. Guardá para que quede.');
-        }
-      });
-      eArchivo.addEventListener('change', async () => {
-        const archivo = eArchivo.files?.[0];
-        eArchivo.value = '';
-        if (!archivo || !b) return;
-        decirEd('Subiendo la foto…');
-        try {
-          const res = await subirFoto(archivos, archivo);
-          b.foto = res.url; b.archivo = res.id; b.cx = .5; b.cy = .5; b.pct = 30;
-          eImg.onload = () => { dibujar(); tomarColor(); decirEd('Foto nueva. Ubicá el círculo y tocá “Aplicar”.'); };
-          eImg.src = res.url;
-        } catch (err) {
-          decirEd(errorDeSubida(err));
-        }
-      });
+  /* Editor de una tierra: foto, zona del círculo, nombre, provincia y color */
+  const camposDelEditor = (editor) => {
+    const q = (sel) => editor.querySelector(sel);
+    return {
+      foto: q('.editor-tierra__foto'), img: q('.editor-tierra__foto img'), zona: q('.editor-tierra__zona'), tam: q('.editor-tierra__tamano'),
+      nombre: q('.editor-tierra__nombre'), prov: q('.editor-tierra__provincia'), muestra: q('.editor-tierra__muestra'),
+      hex: q('.editor-tierra__hex'), estado: q('.editor-tierra__estado'), archivo: q('.editor-tierra__archivo'),
+    };
+  };
+  const provinciasDelMapa = () => [...new Set([...document.querySelectorAll('.mapa__relleno [data-provincia]')].map((el) => el.dataset.provincia))].sort((a, b) => a.localeCompare(b, 'es'));
+
+  // El círculo se guarda como el recuadro que lo contiene, en fracciones del ancho y el alto de la foto.
+  // t.b es el borrador de la tierra que se edita.
+  const circuloDelEditor = (ui, t) => {
+    const medidas = () => ({ W: ui.img.naturalWidth || 1, H: ui.img.naturalHeight || 1 });
+    const semiejes = () => { const { W, H } = medidas(); const d = (t.b.pct / 100) * Math.min(W, H); return [d / 2 / W, d / 2 / H]; };
+    const acotar = () => { const [hx, hy] = semiejes(); t.b.cx = clamp(t.b.cx, hx, 1 - hx); t.b.cy = clamp(t.b.cy, hy, 1 - hy); };
+    const dibujar = () => {
+      acotar();
+      const [hx, hy] = semiejes();
+      Object.assign(ui.zona.style, { left: `${(t.b.cx - hx) * 100}%`, top: `${(t.b.cy - hy) * 100}%`, width: `${hx * 200}%`, height: `${hy * 200}%` });
+      ui.tam.value = String(Math.round(t.b.pct));
+    };
+    const desdeZona = (zona) => {
+      const [x0, y0, x1, y1] = zona.split(/\s+/).map(Number), { W, H } = medidas();
+      const d = Math.max((x1 - x0) * W, (y1 - y0) * H);
+      t.b.cx = (x0 + x1) / 2; t.b.cy = (y0 + y1) / 2; t.b.pct = clamp((d / Math.min(W, H)) * 100, 4, 70);
+    };
+    const aZona = () => { acotar(); const [hx, hy] = semiejes(); return [t.b.cx - hx, t.b.cy - hy, t.b.cx + hx, t.b.cy + hy].map((v) => clamp(v, 0, 1).toFixed(3)).join(' '); };
+    return { medidas, semiejes, dibujar, desdeZona, aZona };
+  };
+
+  // Mover el círculo: arrastrándolo, tocando otra parte de la foto, con las flechas (+ y - cambian el tamaño) o con el control
+  const moverCirculo = (ui, t, dibujar) => {
+    let arrastre = null;
+    ui.foto.addEventListener('pointerdown', (e) => {
+      if (!t.b) return;
+      e.preventDefault(); ui.foto.setPointerCapture(e.pointerId);
+      const r = ui.img.getBoundingClientRect();
+      if (e.target !== ui.zona) { t.b.cx = (e.clientX - r.left) / r.width; t.b.cy = (e.clientY - r.top) / r.height; dibujar(); }
+      arrastre = { x: e.clientX, y: e.clientY, cx: t.b.cx, cy: t.b.cy, r };
+    });
+    ui.foto.addEventListener('pointermove', (e) => {
+      if (!arrastre) return;
+      t.b.cx = arrastre.cx + (e.clientX - arrastre.x) / arrastre.r.width;
+      t.b.cy = arrastre.cy + (e.clientY - arrastre.y) / arrastre.r.height;
+      dibujar();
+    });
+    alSoltar(ui.foto, () => { arrastre = null; });
+    ui.tam.addEventListener('input', () => { t.b.pct = Number(ui.tam.value); dibujar(); });
+    ui.zona.addEventListener('keydown', (e) => {
+      const paso = e.shiftKey ? .05 : .01;
+      const mov = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
+      if (mov) { e.preventDefault(); t.b.cx += mov[0]; t.b.cy += mov[1]; dibujar(); }
+      if (e.key === '+' || e.key === '=') { t.b.pct = clamp(t.b.pct + 2, 4, 70); dibujar(); }
+      if (e.key === '-') { t.b.pct = clamp(t.b.pct - 2, 4, 70); dibujar(); }
+    });
+  };
+
+  // La mediana de los píxeles dentro del círculo (no se deja engañar por un brillo o una sombra), como #RRGGBB
+  const medianaDelCirculo = (px, ancho, alto, cx, cy, rad) => {
+    const R = [], G = [], B = [];
+    for (let yy = Math.max(0, Math.floor(cy - rad)); yy < Math.min(alto, cy + rad); yy++) {
+      for (let xx = Math.max(0, Math.floor(cx - rad)); xx < Math.min(ancho, cx + rad); xx++) {
+        if ((xx - cx) ** 2 + (yy - cy) ** 2 > rad * rad) continue;
+        const i = (yy * ancho + xx) * 4; R.push(px[i]); G.push(px[i + 1]); B.push(px[i + 2]);
+      }
     }
+    if (!R.length) return null;
+    const mediana = (v) => v.sort((m, n) => m - n)[v.length >> 1];
+    return '#' + [R, G, B].map((v) => mediana(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
 
-    // Fotos: tocarlas abre las opciones (y no el visor ni los enlaces)
-    const ubicar = () => {
-      if (!elegida) return;
-      const r = elegida.getBoundingClientRect();
+  // El color del círculo, leído de la foto achicada (480 px de lado como mucho)
+  const tomarColor = ({ ui, t, circulo, decir, pintarColor }) => {
+    if (!ui.img.naturalWidth) return;
+    const { W, H } = circulo.medidas(), k = Math.min(1, 480 / Math.max(W, H)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k));
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(ui.img, 0, 0, c.width, c.height);
+    let px;
+    try { px = x.getImageData(0, 0, c.width, c.height).data; } catch { decir('No se puede leer el color de esta foto.'); return; }
+    const [hx] = circulo.semiejes();
+    const color = medianaDelCirculo(px, c.width, c.height, t.b.cx * c.width, t.b.cy * c.height, hx * c.width * .92);
+    if (!color) return;
+    t.b.color = color;
+    pintarColor(); decir('Color tomado del círculo.');
+  };
+
+  // Abre el editor con la tierra de la pastilla p
+  const abrirEditor = ({ ed, editor, ui, t, circulo, decir, pintarColor }, p) => {
+    t.actual = p;
+    t.b = { foto: p.dataset.foto, archivo: (ed.cambios.tierras[p.dataset.tierra] || {}).archivo, color: colorDe(p), cx: .5, cy: .5, pct: 20 };
+    ui.nombre.value = nombreDe(p);
+    if (![...ui.prov.options].some((o) => o.value === p.dataset.provincia)) ui.prov.add(new Option(p.dataset.provincia, p.dataset.provincia), 0);
+    ui.prov.value = p.dataset.provincia;
+    pintarColor(); decir('');
+    const listo = () => { circulo.desdeZona(p.dataset.zona); circulo.dibujar(); };
+    ui.img.onload = listo;
+    ui.img.src = p.dataset.foto;
+    if (ui.img.complete && ui.img.naturalWidth) listo();
+    editor.showModal();
+  };
+
+  // Botones del editor: cancelar, tomar el color, cambiar la foto, volver a la original o aplicar
+  const accionesDelEditor = (x) => {
+    const { ed, editor, ui, t, circulo } = x;
+    const avisarCambio = (msg) => { document.dispatchEvent(new Event('tierras-cambiaron')); ed.marcar(true); editor.close(); ed.decir(msg); };
+    const acciones = {
+      cancelar: () => editor.close(),
+      color: x.tomarColor,
+      foto: () => ui.archivo.click(),
+      restablecer: () => {
+        delete ed.cambios.tierras[t.actual.dataset.tierra];
+        ponerTierra(t.actual, JSON.parse(t.actual.dataset.original));
+        avisarCambio('La tierra volvió a su versión original. Guardá para que quede.');
+      },
+      aplicar: () => {
+        const entrada = { zona: circulo.aZona(), color: t.b.color, provincia: ui.prov.value, nombre: ui.nombre.value.trim().slice(0, 40) || nombreDe(t.actual), confirmada: true };
+        if (t.b.archivo) entrada.archivo = t.b.archivo;
+        ed.cambios.tierras[t.actual.dataset.tierra] = entrada;
+        ponerTierra(t.actual, { ...entrada, foto: t.b.foto });
+        avisarCambio('Tierra actualizada. Guardá para que quede.');
+      },
+    };
+    editor.addEventListener('click', (e) => {
+      const accion = e.target.closest('[data-tierra-accion]')?.dataset.tierraAccion;
+      if (accion && t.actual && Object.hasOwn(acciones, accion)) acciones[accion]();
+    });
+  };
+
+  // Foto nueva para la tierra: se sube, el círculo vuelve al centro y se toma el color
+  const fotoNuevaDelEditor = ({ ed, ui, t, circulo, decir, tomarColor: tomar }) => {
+    ui.archivo.addEventListener('change', async () => {
+      const archivo = ui.archivo.files?.[0];
+      ui.archivo.value = '';
+      if (!archivo || !t.b) return;
+      decir('Subiendo la foto…');
+      try {
+        const res = await subirFoto(ed.archivos, archivo);
+        Object.assign(t.b, { foto: res.url, archivo: res.id, cx: .5, cy: .5, pct: 30 });
+        ui.img.onload = () => { circulo.dibujar(); tomar(); decir('Foto nueva. Ubicá el círculo y tocá “Aplicar”.'); };
+        ui.img.src = res.url;
+      } catch (err) {
+        decir(errorDeSubida(err));
+      }
+    });
+  };
+
+  // Arma el editor (si la página lo tiene) y devuelve cómo abrirlo para una pastilla
+  const editorDeTierra = (ed) => {
+    const editor = document.querySelector('.editor-tierra');
+    if (!editor?.showModal) return null;
+    const ui = camposDelEditor(editor);
+    ui.prov.replaceChildren(...provinciasDelMapa().map((n) => new Option(n, n)));
+    const t = { actual: null, b: null }; // la pastilla que se edita y su borrador
+    const x = { ed, editor, ui, t, circulo: circuloDelEditor(ui, t), decir: (m) => { ui.estado.textContent = m; } };
+    x.pintarColor = () => { ui.muestra.style.setProperty('--c', t.b.color); ui.hex.textContent = t.b.color.toUpperCase(); };
+    x.tomarColor = () => tomarColor(x);
+    moverCirculo(ui, t, x.circulo.dibujar);
+    cerrable(editor);
+    accionesDelEditor(x);
+    fotoNuevaDelEditor(x);
+    return (p) => abrirEditor(x, p);
+  };
+
+  /* Fotos: tocarlas abre sus opciones (cambiar, achicar, agrandar, volver a la original) */
+  const cambiarFoto = async (ed, img, archivo) => {
+    ed.decir('Subiendo la foto…');
+    try {
+      const res = await subirFoto(ed.archivos, archivo);
+      img.src = res.url;
+      ed.cambios.fotos[img.dataset.edImg] = { archivo: res.id };
+      ed.marcar(true); ed.decir('Foto cambiada. Guardá para que quede.');
+    } catch (e) {
+      ed.decir(errorDeSubida(e));
+    }
+  };
+
+  // El tamaño se guarda como zoom del bloque de la foto
+  const opcionDeFoto = (ed, h, accion) => {
+    const img = h.elegida;
+    if (!accion || !img) return;
+    const escalar = (valor) => {
+      const v = Math.round(clamp(valor, .4, 2.5) * 100) / 100;
+      bloqueDe(img).style.zoom = v === 1 ? '' : String(v);
+      if (v === 1) delete ed.cambios.tamanos[img.dataset.edImg]; else ed.cambios.tamanos[img.dataset.edImg] = v;
+      ed.marcar(true); requestAnimationFrame(h.ubicar);
+    };
+    const escala = Number(ed.cambios.tamanos[img.dataset.edImg]) || 1;
+    if (accion === 'cambiar') h.selector.click();
+    if (accion === 'achicar') escalar(escala - .1);
+    if (accion === 'agrandar') escalar(escala + .1);
+    if (accion === 'original') { delete ed.cambios.fotos[img.dataset.edImg]; img.src = img.dataset.srcOriginal; escalar(1); }
+    if (accion === 'cerrar') h.cerrar();
+  };
+
+  // Las opciones flotan sobre la foto elegida
+  const herramientasDeFoto = (ed) => {
+    const h = { herramientas: document.querySelector('.editar__foto'), selector: document.querySelector('.editar__archivo'), elegida: null };
+    h.ubicar = () => {
+      if (!h.elegida) return;
+      const r = h.elegida.getBoundingClientRect(), { herramientas } = h;
       herramientas.style.top = `${Math.max(8, r.top + scrollY + 10)}px`;
       herramientas.style.left = `${Math.max(8, Math.min(r.left + scrollX + 10, scrollX + innerWidth - herramientas.offsetWidth - 8))}px`;
     };
+    h.elegir = (img) => {
+      h.elegida?.classList.remove('editar__elegida');
+      h.elegida = img; img.classList.add('editar__elegida');
+      h.herramientas.hidden = false; h.ubicar();
+    };
+    h.cerrar = () => { h.herramientas.hidden = true; h.elegida?.classList.remove('editar__elegida'); h.elegida = null; };
+    addEventListener('resize', h.ubicar);
+    h.selector.addEventListener('change', () => {
+      const archivo = h.selector.files?.[0], img = h.elegida;
+      h.selector.value = '';
+      if (archivo && img) cambiarFoto(ed, img, archivo);
+    });
+    h.herramientas.addEventListener('click', (e) => opcionDeFoto(ed, h, e.target.closest('[data-foto]')?.dataset.foto));
+    return h;
+  };
+
+  // Mientras se edita, tocar una tierra abre su editor y tocar una foto, sus opciones: ni visores ni enlaces
+  const clicsEnEdicion = (ed, abrirEditorDe, fotos) => {
     document.addEventListener('click', (e) => {
-      if (!editando) return;
+      if (!ed.editando) return;
       if (e.target.closest('.editar, .editor-tierra')) return;
-      // Tocar un punto del mapa o una pastilla abre el editor de esa tierra
       const tierra = e.target.closest('.pin, .caja .pastilla');
       if (tierra) {
         e.preventDefault(); e.stopPropagation();
         const p = tierra.classList.contains('pin') ? document.querySelector(`.caja .pastilla[data-tierra="${tierra.dataset.tierra}"]`) : tierra;
-        if (p) abrirEditor?.(p);
+        if (p) abrirEditorDe?.(p);
         return;
       }
       const img = e.target.closest('img[data-ed-img]');
-      if (img) {
-        e.preventDefault(); e.stopPropagation();
-        elegida?.classList.remove('editar__elegida');
-        elegida = img; img.classList.add('editar__elegida');
-        herramientas.hidden = false; ubicar();
-        return;
-      }
+      if (img) { e.preventDefault(); e.stopPropagation(); fotos.elegir(img); return; }
       if (e.target.closest('a, .cuadro, .pin, summary')) { e.preventDefault(); e.stopPropagation(); }
-      cerrarHerramientas();
+      fotos.cerrar();
     }, true);
-    addEventListener('resize', ubicar);
+  };
 
-    const escalaDe = (img) => Number(cambios.tamanos[img.dataset.edImg]) || 1;
-    const escalar = (img, valor) => {
-      const v = Math.round(clamp(valor, .4, 2.5) * 100) / 100;
-      bloqueDe(img).style.zoom = v === 1 ? '' : String(v);
-      if (v === 1) delete cambios.tamanos[img.dataset.edImg]; else cambios.tamanos[img.dataset.edImg] = v;
-      marcar(true); requestAnimationFrame(ubicar);
-    };
-    selector.addEventListener('change', async () => {
-      const archivo = selector.files?.[0], img = elegida;
-      selector.value = '';
-      if (!archivo || !img) return;
-      decir('Subiendo la foto…');
-      try {
-        const res = await subirFoto(archivos, archivo);
-        img.src = res.url;
-        cambios.fotos[img.dataset.edImg] = { archivo: res.id };
-        marcar(true); decir('Foto cambiada. Guardá para que quede.');
-      } catch (e) {
-        decir(errorDeSubida(e));
-      }
-    });
-    herramientas.addEventListener('click', (e) => {
-      const accion = e.target.closest('[data-foto]')?.dataset.foto;
-      if (!accion || !elegida) return;
-      if (accion === 'cambiar') selector.click();
-      if (accion === 'achicar') escalar(elegida, escalaDe(elegida) - .1);
-      if (accion === 'agrandar') escalar(elegida, escalaDe(elegida) + .1);
-      if (accion === 'original') {
-        delete cambios.fotos[elegida.dataset.edImg];
-        elegida.src = elegida.dataset.srcOriginal;
-        escalar(elegida, 1);
-      }
-      if (accion === 'cerrar') cerrarHerramientas();
-    });
+  const iniciar = async () => {
+    const db = await window.claude?.use?.('db');
+    if (!db) return;
+    const ref = db.doc('ediciones/sitio');
+    const guardado = await leerGuardado(ref);
+    // El almacén de archivos solo se entrega a quien puede editar: sin él, no hay botón
+    const archivos = await window.claude.use('assets');
+    if (!archivos) return;
+    const ed = sesionDeEdicion(ref, archivos, guardado);
+    if (!ed) return;
+    barraDeEdicion(ed);
+    textosEditables(ed);
+    const abrirEditorDe = editorDeTierra(ed);
+    const fotos = herramientasDeFoto(ed);
+    ed.cerrarHerramientas = fotos.cerrar;
+    clicsEnEdicion(ed, abrirEditorDe, fotos);
   };
   iniciar();
 }
