@@ -2,6 +2,40 @@
   "ultimaPublicada": null,
   "versiones": [
     {
+      "version": "0.3.0",
+      "fecha": "2026-09-11",
+      "novedades": [
+        {
+          "titulo": "Textos pintados con acuarela",
+          "comoProbar": "Recorré la página: algunos títulos y frases aparecen sobre pinceladas de acuarela, que se pintan cuando llegás a ellos. Por ejemplo, «Cuando la materia tiene memoria», Contacto y la frase final del manifiesto."
+        },
+        {
+          "titulo": "Invitación a tus kits",
+          "comoProbar": "En «Pintá con estas tierras», abajo de todo, está la foto de un kit y el botón «Consultar por WhatsApp» (por ahora con un número de prueba)."
+        },
+        {
+          "titulo": "Foto de la portada más grande",
+          "comoProbar": "Entrá a la web: la foto recortada que une las dos mitades de la portada ahora es el doble de grande."
+        },
+        {
+          "titulo": "Pincel seco más real",
+          "comoProbar": "En «Pintá con estas tierras», elegí el pincel Seco y pintá: al levantar, el final del trazo se deshilacha como con un pincel de verdad."
+        },
+        {
+          "titulo": "Nueva textura «Suave»",
+          "comoProbar": "En «Ajustes de prueba», probá el nivel Suave, entre Sutil y Media. Las pestañas del costado acompañan la textura que elijas."
+        },
+        {
+          "titulo": "Tu retrato en Contacto",
+          "comoProbar": "Al final de la página, en Contacto, ahora está tu foto con el pincel."
+        },
+        {
+          "titulo": "Esencia más ordenada",
+          "comoProbar": "En la compu, las cuatro fotos circulares de Esencia quedan al lado del texto."
+        }
+      ]
+    },
+    {
       "version": "0.2.0",
       "fecha": "2026-09-11",
       "novedades": [
@@ -19,7 +53,7 @@
         },
         {
           "titulo": "Un camino que se pinta solo",
-          "comoProbar": "En Naturaleza, bajá entre las fotos del viaje: el camino que las une se va pintando con acuarela."
+          "comoProbar": "En Naturaleza, bajá entre las fotos del viaje: el camino que las une se va pintando con acuarela y cada foto aparece cuando el trazo llega a ella."
         },
         {
           "titulo": "Pestañas de las secciones renovadas",
