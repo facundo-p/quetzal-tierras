@@ -2,6 +2,38 @@
 
 Es privado: no se publica en el sitio. Cada tanda que se entrega a staging es una versión.
 
+## [0.4.0] — 2026-09-11
+
+Taller rediseñado (muestras de pincel y grosor, botones en cantos), fotos nuevas y retoques de celular.
+
+### Agregado
+- Muestras de pincel y grosor (`.muestra-pincel`): cada una lleva una pincelada de prueba pintada por el motor del taller, en el color elegido (`pintarMuestra`).
+- `.boton-canto`: componente compartido de ícono en canto rodado, para Contacto y las acciones del papel. Íconos nuevos de deshacer, limpiar, descargar y compartir.
+- Foto `img/pala-tierra-ocre.jpg`, a partir de `originales/o42.png`.
+
+### Cambiado
+- El motor del taller se parte en pasos: `empezarPincelada`, `avanzarPincelada`, `terminarPincelada`, `zonaDeLaPincelada`, `lavar`, `juntarBorde`, `asentar`, `revelar` y `mostrar`. Sirve de base para #5.
+- Fotos:
+  - La cabecera del taller pasa a `frascos-bitacora.jpg`.
+  - Ancestralidad pasa a `mano-arcilla.jpg`.
+  - Creación tiene 4 fotos: pala, mesa, pintura azul y cajita. Van en 2 × 2 hasta 900 px, y la apaisada usa `.pegada--apaisada`.
+- La firma de las pinturas descargadas dice "Pintado en Quetzal – del color a la esencia".
+- Celular: el aviso vacío del papel ya no deja hueco y las imágenes sueltas van centradas.
+
+### Quitado
+- La cinta de papel de las fotos pegadas. Queda en el papel del taller y en la cartilla del mapa.
+- Las explicaciones de cada pincel y los botones de texto de pincel y grosor.
+
+### Corregido
+- `--edicion` se referenciaba a sí mismo desde la v0.3.0: los contornos del modo edición no tenían color.
+- `[hidden]` gana siempre: "Compartir" ya no aparece en navegadores sin Web Share.
+- Muestras de pincel:
+  - se pintan al tamaño real, sin la escala ni la rotación;
+  - si se cambia de color en medio de una pincelada, se repintan al soltarla.
+- Deshacer usa `aria-disabled` y no pierde el foco. Limpiar un papel vacío ya no activa Deshacer.
+- El archivo descargado lleva la fecha local.
+- El nombre de los pinceles no elegidos tiene contraste AA.
+
 ## [0.3.0] — 2026-09-11
 
 Textos destacados sobre acuarela, invitación al kit de experiencia y retoques de la tanda.

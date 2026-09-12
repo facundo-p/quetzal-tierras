@@ -2,6 +2,36 @@
   "ultimaPublicada": null,
   "versiones": [
     {
+      "version": "0.4.0",
+      "fecha": "2026-09-11",
+      "novedades": [
+        {
+          "titulo": "Elegí el pincel viendo cómo pinta",
+          "comoProbar": "En «Pintá con estas tierras», debajo del papel, cada pincel y cada grosor muestra una pincelada de prueba en el color que elegiste. Tocá el que quieras."
+        },
+        {
+          "titulo": "Botones nuevos en el papel",
+          "comoProbar": "Deshacer, Limpiar, Descargar y Compartir ahora son íconos dentro de piedritas, como los de Contacto."
+        },
+        {
+          "titulo": "La firma de tus pinturas",
+          "comoProbar": "Pintá algo y tocá Descargar: al pie dice «Pintado en Quetzal – del color a la esencia»."
+        },
+        {
+          "titulo": "Fotos nuevas",
+          "comoProbar": "Creación suma cuatro fotos bajo el título: la pala con tierra ocre, la mesa con tierras, la pintura azul y tu cajita en el salar. En «Pintá con estas tierras» ahora están los frascos con el cuaderno, y en Ancestralidad tu mano con pinceladas de tierra."
+        },
+        {
+          "titulo": "Fotos sin cinta",
+          "comoProbar": "Las fotos pegadas ya no llevan la cinta de papel; la conservan el papel para pintar y la cartilla del mapa."
+        },
+        {
+          "titulo": "Mejor en el celular",
+          "comoProbar": "Desde el celular, las fotos sueltas quedan centradas y los controles del papel, más juntos."
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "fecha": "2026-09-11",
       "novedades": [
