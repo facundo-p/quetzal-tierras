@@ -368,13 +368,6 @@ a { color: inherit; }
 .bitacora .pegada:nth-child(2) { transform: rotate(3deg); margin-top: 3rem; }
 .bitacora .pegada:nth-child(3) { transform: rotate(-1deg); margin-top: 1rem; }
 .pegada img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-.pegada::before {
-  content: ""; position: absolute; top: -14px; left: 50%;
-  width: 96px; height: 28px; margin-left: -48px;
-  background: color-mix(in srgb, var(--hueso) 55%, transparent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
-  transform: rotate(-4deg);
-}
 
 .estrato--creacion { overflow-x: clip; }
 
@@ -487,6 +480,9 @@ a { color: inherit; }
 .papel__sombra { filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .45)); }
 .papel__hoja {
   position: relative; aspect-ratio: 4 / 3;
+}
+/* El papel del taller y las muestras de pincel comparten la hoja */
+.papel__hoja, .muestra-pincel__trazo {
   background: #FBF8F1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E");
 }
 .papel__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
@@ -601,20 +597,27 @@ a { color: inherit; }
 .contacto h2 { font-family: var(--display); font-weight: 800; font-size: clamp(2.5rem, 6vw, 4.5rem); line-height: 1; margin-bottom: 1rem; }
 .contacto__frase { font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.4; }
 .contacto__links { list-style: none; padding: 0; margin: 2rem 0 3rem; display: flex; flex-wrap: wrap; gap: 1.25rem 2.25rem; }
-.contacto__links a {
-  display: grid; justify-items: center; gap: .6rem;
-  text-decoration: none; font-family: var(--fina); font-style: italic; font-size: 1rem;
+/* Botón de ícono en un canto rodado, con el nombre abajo (Contacto y el papel del taller) */
+.boton-canto {
+  --tam: 4rem;
+  display: grid; justify-items: center; gap: .6rem; padding: 0;
+  border: 0; background: none; color: inherit; text-decoration: none; cursor: pointer;
+  font-family: var(--fina); font-style: italic; font-size: 1rem;
 }
-/* Cada ícono en un canto rodado distinto */
-.contacto__links .icono {
-  width: 4rem; height: 4rem; padding: 1.05rem;
+.boton-canto .icono {
+  width: var(--tam); height: var(--tam); padding: calc(var(--tam) * .26);
   border: 1px solid color-mix(in srgb, var(--hueso) 50%, transparent);
   border-radius: 58% 42% 55% 45% / 46% 56% 44% 54%;
   transition: background-color .3s, color .3s;
 }
-.contacto__links li:nth-child(2) .icono { border-radius: 44% 56% 47% 53% / 55% 45% 57% 43%; }
-.contacto__links li:nth-child(3) .icono { border-radius: 52% 48% 40% 60% / 48% 58% 42% 52%; }
-.contacto__links a:hover .icono, .contacto__links a:focus-visible .icono { background: var(--hueso); color: var(--suelo); }
+/* Cada ícono en un canto rodado distinto */
+.contacto__links li:nth-child(2) .icono, .papel__botones .boton-canto:nth-child(2) .icono { border-radius: 44% 56% 47% 53% / 55% 45% 57% 43%; }
+.contacto__links li:nth-child(3) .icono, .papel__botones .boton-canto:nth-child(3) .icono { border-radius: 52% 48% 40% 60% / 48% 58% 42% 52%; }
+.papel__botones .boton-canto:nth-child(4) .icono { border-radius: 47% 53% 58% 42% / 52% 44% 56% 48%; }
+.boton-canto:hover .icono, .boton-canto:focus-visible .icono, .boton-canto--principal .icono { background: var(--hueso); color: var(--suelo); }
+.boton-canto--principal:hover .icono, .boton-canto--principal:focus-visible .icono { background: #fff; }
+.boton-canto:disabled { opacity: .4; cursor: default; }
+.boton-canto:disabled .icono { background: none; color: inherit; }
 .pie { font-family: var(--fina); font-size: .9375rem; font-style: italic; opacity: .7; margin: 0; }
 
 /* ---------- Movimiento reducido ---------- */
@@ -725,10 +728,26 @@ a { color: inherit; }
 .mapa__relleno use.elegida { fill: rgba(35, 30, 27, .09); }
 
 /* Selector de pinceles */
-.pinceles { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.25rem; }
-.pinceles__titulo { margin-right: .35rem; font-family: var(--fina); font-style: italic; font-size: 1.0625rem; }
-.pinceles .boton[aria-pressed="true"] { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
-.pinceles__ayuda { flex-basis: 100%; margin: .35rem 0 0; font-size: .875rem; opacity: .8; }
+.pinceles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; margin-top: 1.5rem; }
+.pinceles__titulo { margin-right: .35rem; align-self: center; font-family: var(--fina); font-style: italic; font-size: 1.0625rem; }
+/* Cada opción: su nombre y, abajo, una muestra de papel con la pincelada (la pinta script.js) */
+.muestra-pincel {
+  display: grid; justify-items: center; gap: .35rem; padding: 0;
+  border: 0; background: none; color: inherit; cursor: pointer;
+  font-family: var(--fina); font-style: italic; font-size: 1rem;
+}
+/* La elegida se levanta; las demás quedan un poco más chicas (el papel siempre claro, para ver el trazo) */
+.muestra-pincel__nombre { opacity: .6; transition: opacity .25s; }
+.muestra-pincel[aria-pressed="true"] .muestra-pincel__nombre { opacity: 1; font-weight: 600; }
+.muestra-pincel__papel {
+  display: block; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .3));
+  transform: rotate(-1.5deg) scale(.88); transition: transform .25s, filter .25s;
+}
+.muestra-pincel:hover .muestra-pincel__papel { transform: rotate(-1.5deg) scale(.94); }
+.muestra-pincel[aria-pressed="true"] .muestra-pincel__papel { transform: rotate(-1.5deg) translateY(-3px); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .45)); }
+.muestra-pincel__trazo { display: block; width: clamp(5.75rem, 25vw, 8rem); height: 3.25rem; }
+.grosores .muestra-pincel__trazo { width: clamp(4.25rem, 18vw, 5.25rem); }
+@media (prefers-reduced-motion: reduce) { .muestra-pincel, .muestra-pincel__papel { transition: none; } }
 
 @media (max-width: 900px) {
   .origen-tierras .muestra-tierra { display: none; }
@@ -817,8 +836,8 @@ a { color: inherit; }
 .kit__foto { margin: 0; }
 .taller__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .taller__cabeza .pegada { margin: 0; width: 100%; transform: rotate(2.5deg); }
-.papel__botones { display: flex; flex-wrap: wrap; gap: .5rem; }
-.grosor-punto { display: inline-block; width: var(--d); height: var(--d); margin-right: .45rem; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.papel__botones { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.papel__botones .boton-canto { --tam: 3.25rem; font-size: .9375rem; }
 
 /* ---------- Texturas de las obras: niveles de carga visual ---------- */
 .estrato--naturaleza { --tex: url("img/texturas/ocre-y-cal.jpg"); --mosaico: url("img/texturas/ocre-y-cal-mosaico.jpg"); --velo: rgba(39, 26, 19, .62); }
@@ -879,6 +898,7 @@ a { color: inherit; }
 
 @media (max-width: 760px) {
   .taller__cabeza { grid-template-columns: 1fr; }
+  .pinceles__titulo { flex-basis: 100%; } /* arriba, así las tres muestras entran en una fila */
   .kit { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .kit__foto { max-width: 15rem; }
   .taller__cabeza .pegada { max-width: 13rem; }
@@ -1009,10 +1029,9 @@ a { color: inherit; }
 .estrato--cita, .estrato--esencia, .estrato--creacion, .estrato--taller, .estrato--arte, .estrato--roca { --ramita-madera: #A58262; --ramita-luz: #E0C39C; }
 
 /* ---------- Descargar / compartir la pintura ---------- */
-.papel__guardar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1rem; }
 .boton--claro { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
 .boton--claro:hover { background: #fff; }
-.papel__aviso { flex-basis: 100%; min-height: 1.2em; margin: 0; font-family: var(--fina); font-style: italic; font-size: .9375rem; }
+.papel__aviso { min-height: 1.2em; margin: .75rem 0 0; font-family: var(--fina); font-style: italic; font-size: .9375rem; }
 
 /* ---------- Editor de una tierra (modo edición) ---------- */
 .editor-tierra { width: min(56rem, 94vw); max-width: none; max-height: 92dvh; padding: 0; border: 0; border-radius: 14px; background: #F4F2EE; color: var(--tinta); box-shadow: 0 30px 70px rgba(0, 0, 0, .5); }

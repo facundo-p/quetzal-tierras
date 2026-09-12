@@ -37,7 +37,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 ### Partes interactivas
 
 - **Mapa de tierras:** cada color de la paleta tiene un punto en su provincia. Al tocarlo se ven la foto y la mancha de acuarela del pigmento.
-- **Taller "Pintá con estas tierras":** una cajita de acuarelas y un papel para pintar con el dedo o el mouse. Tiene 3 grosores, deshacer, descarga en PNG y compartir.
+- **Taller "Pintá con estas tierras":** una cajita de acuarelas y un papel para pintar con el dedo o el mouse. Tiene 3 pinceles y 3 grosores, que se eligen con muestras de papel pintadas por el mismo motor del taller, y además deshacer, limpiar, descarga en PNG y compartir. Los botones usan el mismo canto rodado que los de Contacto (`.boton-canto`).
 - **Sendero de Naturaleza:** una pincelada de acuarela que se pinta mientras se baja la página, y cada foto aparece cuando el trazo llega a ella. El recorrido sale de la huella punteada (`.sendero__huella`), que queda como respaldo sin JS.
 - **Frasco de Esencia:** la escena queda fija una pantalla mientras el scroll lo decanta (`--recorrido-frasco`). Al lado está la invitación al taller por WhatsApp.
 - **Testigo (pestañas de las secciones):** la pestaña actual crece, toma el color y la textura de la sección y se funde con ella; las demás se atenúan.
@@ -63,7 +63,7 @@ Cada color es un `<button class="pastilla">` dentro de `.caja`. El mapa y el tal
 - Provincia real de cada tierra
 - Logo en limpio (el actual es una recreación provisional)
 - Datos de contacto (WhatsApp hoy es ficticio; Instagram y correo, sin enlace) y fotos de las obras terminadas
-- Elegir el nivel de textura, el borde de las pestañas, el pincel y si los textos van resumidos; después quitar "Ajustes de prueba"
+- Elegir el nivel de textura, el borde de las pestañas y si los textos van resumidos; después quitar "Ajustes de prueba"
 - Licencia web de Migra
 - Panel de novedades para la artista, visible solo en staging
 - Formulario para capturar contactos, si se hace
