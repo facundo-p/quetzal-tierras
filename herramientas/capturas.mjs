@@ -1,13 +1,11 @@
 // Capturas de escritorio y celular con Chrome headless, para mirar antes de entregar.
 // Uso: node herramientas/capturas.mjs [url] [selector…]
 // Avisa si hay errores de consola o scroll horizontal en celular (sale con código 1).
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { abrirChrome, esperar } from './chrome.mjs';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PUERTO = 9351;
 const PANTALLAS = {
   escritorio: { width: 1280, height: 900, mobile: false },
@@ -18,35 +16,7 @@ const SALIDA = fileURLToPath(new URL('../capturas/', import.meta.url));
 
 const [url = 'http://localhost:8020', ...elegidas] = process.argv.slice(2);
 const secciones = elegidas.length ? elegidas : SECCIONES;
-const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
-
-const perfil = mkdtempSync(join(tmpdir(), 'capturas-'));
-const chrome = spawn(CHROME, ['--headless=new', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${perfil}`, `--remote-debugging-port=${PUERTO}`, 'about:blank'], { stdio: 'ignore' });
-
-async function conectar() {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const [pagina] = (await (await fetch(`http://127.0.0.1:${PUERTO}/json`)).json()).filter((p) => p.type === 'page');
-      if (pagina) return pagina.webSocketDebuggerUrl;
-    } catch { /* Chrome todavía no abrió el puerto */ }
-    await esperar(250);
-  }
-  throw new Error('Chrome no respondió');
-}
-
-const ws = new WebSocket(await conectar());
-await new Promise((ok) => ws.addEventListener('open', ok));
-let secuencia = 0;
-const pendientes = new Map();
-const errores = [];
-ws.addEventListener('message', (e) => {
-  const m = JSON.parse(e.data);
-  if (m.id && pendientes.has(m.id)) { pendientes.get(m.id)(m); pendientes.delete(m.id); }
-  if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errores.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
-});
-const cdp = (method, params = {}) => new Promise((ok) => { const id = ++secuencia; pendientes.set(id, ok); ws.send(JSON.stringify({ id, method, params })); });
-const evaluar = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
+const { cdp, evaluar, errores, cerrar } = await abrirChrome(PUERTO);
 
 async function capturar(pantalla, i, selector) {
   const esta = await evaluar(`(() => {
@@ -80,10 +50,7 @@ try {
     for (const [i, selector] of secciones.entries()) await capturar(pantalla, i, selector);
   }
 } finally {
-  ws.close();
-  chrome.kill();
-  await esperar(500);
-  rmSync(perfil, { recursive: true, force: true });
+  await cerrar();
 }
 
 if (!readdirSync(SALIDA).length) {
