@@ -106,17 +106,25 @@ a { color: inherit; }
   color: var(--hueso);
   text-decoration: none;
   font-family: var(--texto); font-weight: 500; font-size: 1rem; letter-spacing: .02em;
-  position: relative;
+  position: relative; isolation: isolate;
   transform-origin: top;
   animation: decantar .9s cubic-bezier(.3, .6, .2, 1) both;
   transition: background-color .5s ease, color .5s ease, margin .5s cubic-bezier(.2, .7, .2, 1), border-radius .5s ease;
 }
 .testigo li:nth-child(1) a, .testigo li:nth-child(2) a { color: var(--tinta); }
-.testigo li:nth-child(2) a { animation-delay: .12s; }
-.testigo li:nth-child(3) a { animation-delay: .24s; }
-.testigo li:nth-child(4) a { animation-delay: .36s; }
-.testigo li:nth-child(5) a { animation-delay: .48s; }
-.testigo span { writing-mode: vertical-rl; transform: rotate(180deg); opacity: .85; transition: opacity .3s; }
+/* Cada pestaña lleva la textura de su estrato, con la misma intensidad que el fondo de las secciones: así la actual se funde */
+.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal.jpg"); }
+.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada.jpg"); animation-delay: .12s; }
+.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris.jpg"); animation-delay: .24s; }
+.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); animation-delay: .36s; }
+.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); animation-delay: .48s; }
+.testigo a::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--tex-nav) center / cover;
+  mix-blend-mode: soft-light; opacity: var(--fondo-textura);
+}
+.testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
+.testigo span { position: relative; z-index: 1; writing-mode: vertical-rl; transform: rotate(180deg); opacity: .85; transition: opacity .3s; }
 .testigo a:hover span, .testigo a[aria-current="true"] span { opacity: 1; }
 /* En una sección, las demás pestañas se atenúan y la actual entra en la página, fundida con su color */
 .testigo:has([aria-current]) a:not([aria-current]) { background-color: color-mix(in srgb, var(--suelo) 45%, var(--hueso)); color: var(--tinta); }
@@ -247,24 +255,24 @@ a { color: inherit; }
   background: var(--suelo);
   padding: clamp(4rem, 9vw, 8rem) 0 clamp(5rem, 10vw, 9rem);
 }
+/* Borde de papel rasgado arriba de cada estrato (las formas, en --rasgado-1 y --rasgado-2) */
 .estrato::before {
   content: "";
-  position: absolute; left: 0; right: 0; top: -39px; height: 40px;
+  position: absolute; left: 0; right: 0; top: -45px; height: 46px;
   background: var(--suelo);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  -webkit-mask: var(--rasgado-1) center / 100% 100% no-repeat; mask: var(--rasgado-1) center / 100% 100% no-repeat;
 }
-.estrato:nth-of-type(even)::before { transform: scaleX(-1); }
+.estrato:nth-of-type(even)::before { -webkit-mask-image: var(--rasgado-2); mask-image: var(--rasgado-2); }
 
 .estrato--naturaleza { --suelo: var(--caliza); }
 .estrato--naturaleza::before { display: none; }
 .estrato--ancestralidad { --suelo: var(--limo); }
 .estrato--esencia { --suelo: var(--verde); color: var(--hueso); }
-.estrato--creacion { --suelo: var(--arcilla); color: var(--hueso); }
+.estrato--creacion { --suelo: var(--arcilla); color: var(--hueso); overflow-x: clip; }
 .estrato--arte { --suelo: var(--humus-seco); color: var(--hueso); }
-.estrato--roca { --suelo: var(--humus-seco); color: var(--hueso); }
+.estrato--roca { --suelo: var(--humus-seco); color: var(--hueso); overflow-x: clip; }
 
-.estrato__cuerpo { max-width: 1240px; margin: 0 auto; padding: 0 var(--margen); }
+.estrato__cuerpo { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 0 var(--margen); }
 
 .palabra {
   font-family: var(--display); font-weight: 800;
@@ -376,12 +384,10 @@ a { color: inherit; }
 .pegada.pegada--apaisada img { aspect-ratio: 4 / 3; } /* fotos horizontales: sin recortarlas de más */
 .pegada img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 
-.estrato--creacion { overflow-x: clip; }
-
 /* ---------- De dónde vienen estas tierras: mapa dibujado ---------- */
 .origen-tierras {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
-  gap: clamp(2.5rem, 7vw, 7rem); align-items: center;
+  gap: clamp(2.5rem, 7vw, 7rem); align-items: start;
   margin-top: clamp(5rem, 10vw, 8rem);
 }
 .mapa__provincia {
@@ -400,10 +406,10 @@ a { color: inherit; }
 .mapa__limites use { fill: none; stroke: #4F4842; stroke-width: 1; stroke-opacity: .8; stroke-linejoin: round; }
 .mapa__contorno use { fill: none; stroke: #231E1B; stroke-width: 5; stroke-linejoin: round; }
 .mapa__trazo use { fill: none; stroke: #231E1B; stroke-width: 1; stroke-opacity: .45; stroke-linejoin: round; }
-.mapa__nombres text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; text-anchor: middle; }
+.mapa__nombres text, .mapa__extra text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; }
+.mapa__nombres text { text-anchor: middle; }
 .mapa__nombres text.con-pin { transform: translateY(34px); }
 .mapa__lavados, .mapa__limites, .mapa__contorno, .mapa__trazo, .mapa__nombres, .mapa__extra { pointer-events: none; }
-.mapa__extra text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; }
 .mapa__extra .tinta { fill: none; stroke: #231E1B; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
 .mapa__extra .sol-lavado { fill: #E6B13A; opacity: .9; mix-blend-mode: multiply; }
 .mapa__extra .sol-pupilas { fill: #231E1B; }
@@ -425,7 +431,8 @@ a { color: inherit; }
   transition: transform .25s cubic-bezier(.3, .7, .2, 1), box-shadow .25s ease;
 }
 .pin img { position: absolute; max-width: none; }
-.pin:hover, .pin:focus-visible { transform: scale(1.3); z-index: 2; box-shadow: 0 0 0 3px var(--c), 0 0 0 4px rgba(35, 30, 27, .6), 0 6px 14px rgba(26, 17, 12, .4); }
+.pin:hover, .pin:focus-visible, .pin.activo { transform: scale(1.3); z-index: 2; box-shadow: 0 0 0 3px var(--c), 0 0 0 4px rgba(35, 30, 27, .6), 0 6px 14px rgba(26, 17, 12, .4); }
+.pin.activo { z-index: 3; }
 .pin:focus-visible { outline: 2px solid #231E1B; outline-offset: 3px; }
 
 /* Visor de una tierra (celular): la misma cartilla que en escritorio acompaña al mapa */
@@ -434,10 +441,6 @@ a { color: inherit; }
 .visor-tierra .muestra-tierra { margin: 1rem 0 1.5rem; }
 .visor-tierra .muestra-tierra__foto img { max-height: 40svh; }
 .visor-tierra__cerrar { display: block; margin: 0 auto; }
-.taller .caja::before {
-  content: ""; position: absolute; top: .5rem; left: 30%; right: 30%; height: 5px;
-  border-radius: 3px; background: #E1DDD6;
-}
 
 /* Cajita de acuarelas con los colores de las tierras */
 .caja {
@@ -482,6 +485,10 @@ a { color: inherit; }
   margin-top: clamp(2.5rem, 5vw, 3.5rem);
 }
 .taller .caja { position: relative; grid-template-columns: repeat(2, 4.6rem); gap: .9rem .8rem; padding-top: 2.2rem; }
+.taller .caja::before {
+  content: ""; position: absolute; top: .5rem; left: 30%; right: 30%; height: 5px;
+  border-radius: 3px; background: #E1DDD6;
+}
 .taller .pastilla__color { aspect-ratio: 1; }
 .papel { position: relative; }
 .papel__sombra { filter: drop-shadow(0 20px 28px rgba(0, 0, 0, .45)); }
@@ -652,7 +659,7 @@ a { color: inherit; }
 }
 
 @media (max-width: 760px) {
-  :root { --testigo: 0px; }
+  :root { --testigo: 0px; --pestana-curva: 12px; --pestana-fusion: 8px; --pestana-rasgado: 7px; }
   body { padding-top: var(--testigo-alto); }
   .estrato { scroll-margin-top: var(--testigo-alto); }
   h3 { font-size: 1.625rem; }
@@ -664,7 +671,6 @@ a { color: inherit; }
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }
   /* En la barra, la pestaña actual baja hacia la página */
-  :root { --pestana-curva: 12px; --pestana-fusion: 8px; --pestana-rasgado: 7px; }
   .testigo a[aria-current] { margin-right: 0; margin-bottom: calc(-1 * var(--pestana-fusion)); }
   .testigo li:has([aria-current]) + li a { border-top-right-radius: 0; border-bottom-left-radius: var(--pestana-curva); }
   :root[data-pestanas="desgarradas"] .testigo a {
@@ -697,7 +703,6 @@ a { color: inherit; }
 }
 
 /* ---------- Muestra de la tierra elegida (escritorio): foto montada en papel + mancha de acuarela ---------- */
-.origen-tierras { align-items: start; }
 .origen-tierras__lado { position: sticky; top: 3rem; }
 .muestra-tierra {
   position: relative; max-width: 23rem; margin: 2.25rem 0 0 .4rem;
@@ -725,15 +730,13 @@ a { color: inherit; }
   transition: all .5s cubic-bezier(.3, .7, .2, 1);
 }
 .muestra-tierra__pie { display: grid; grid-template-columns: 10rem 1fr; align-items: center; column-gap: .8rem; margin-top: 1rem; }
-.muestra-tierra__mancha { grid-row: span 3; width: 100%; height: auto; overflow: visible; }
-.muestra-tierra__mancha { transform: scale(1.12) rotate(-3deg); }
+.muestra-tierra__mancha { grid-row: span 3; width: 100%; height: auto; overflow: visible; transform: scale(1.12) rotate(-3deg); }
 .muestra-tierra__mancha path { fill: var(--c); opacity: .92; mix-blend-mode: multiply; }
 .muestra-tierra__mancha .veladura { opacity: .6; }
 .muestra-tierra__nombre { font-family: var(--display); font-weight: 800; font-size: 1.375rem; line-height: 1.1; }
 .muestra-tierra__hex { font-size: .8125rem; letter-spacing: .05em; font-variant-numeric: tabular-nums; opacity: .75; }
 .muestra-tierra__provincia { font-family: var(--fina); font-style: italic; font-size: .9375rem; line-height: 1.3; }
 .origen-tierras__lado .mapa__provincia { font-size: clamp(1.75rem, 3vw, 2.5rem); margin-top: 2rem; }
-.pin.activo { transform: scale(1.3); z-index: 3; box-shadow: 0 0 0 3px var(--c), 0 0 0 4px rgba(35, 30, 27, .6), 0 6px 14px rgba(26, 17, 12, .4); }
 .mapa__relleno use.elegida { fill: rgba(35, 30, 27, .09); }
 
 /* Selector de pinceles */
@@ -848,34 +851,16 @@ a { color: inherit; }
 .estrato--creacion { --tex: url("img/texturas/revoque-rojo.jpg"); --mosaico: url("img/texturas/revoque-rojo-mosaico.jpg"); --velo: rgba(238, 232, 222, .45); }
 .estrato--taller { --tex: url("img/texturas/tierra-agrietada.jpg"); --mosaico: url("img/texturas/tierra-agrietada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
 .estrato--arte, .estrato--roca { --tex: url("img/texturas/arena-moteada.jpg"); --mosaico: url("img/texturas/arena-moteada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
-.estrato__cuerpo { position: relative; z-index: 1; }
+/* Fondo de cada estrato: el mosaico de su textura, recortado por el mismo borde rasgado */
 .estrato::after {
-  content: ""; position: absolute; left: 0; right: 0; top: -39px; bottom: 0; z-index: 0; pointer-events: none;
+  content: ""; position: absolute; left: 0; right: 0; top: -45px; bottom: 0; z-index: 0; pointer-events: none;
   background: var(--mosaico) 0 0 / 800px auto repeat;
   mix-blend-mode: soft-light; opacity: var(--fondo-textura);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
+  -webkit-mask: var(--rasgado-1) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
+          mask: var(--rasgado-1) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
 }
-.estrato:nth-of-type(even)::after {
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
-}
+.estrato:nth-of-type(even)::after { -webkit-mask-image: var(--rasgado-2), linear-gradient(#000 0 0); mask-image: var(--rasgado-2), linear-gradient(#000 0 0); }
 .estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
-.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal.jpg"); }
-.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada.jpg"); }
-.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris.jpg"); }
-.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); }
-.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); }
-
-/* Pestañas del testigo: la textura con la misma intensidad que el fondo de las secciones, así la actual se funde */
-.testigo a { isolation: isolate; }
-.testigo a::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: var(--tex-nav) center / cover;
-  mix-blend-mode: soft-light; opacity: var(--fondo-textura);
-}
-.testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
-.testigo span { position: relative; z-index: 1; }
 
 /* Sutil: la banda de la portada */
 :root:not([data-texturas="0"]) .banda { background-image: url("img/texturas/revoque-rojo.jpg"); background-size: cover; background-position: center; background-blend-mode: soft-light; }
@@ -918,21 +903,6 @@ a { color: inherit; }
 
 /* ---------- Bordes de papel rasgado entre secciones ---------- */
 :root { --rasgado-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46L0 24.7L6 22.2L12 20.1L18 21.5L24 18.5L30 18L36 24L42 20.8L48 18.9L54 15.8L60 15.7L66 15.9L72 16.8L78 17L84 16.7L90 16.4L96 18.7L102 18L108 15.7L114 15.7L120 17.8L126 18.3L132 18.9L138 14.9L144 19.1L150 19.6L156 15.8L162 19.1L168 16.3L174 20.3L180 16.8L186 19.3L192 17.4L198 18.7L204 20L210 19.7L216 18.8L222 18.1L228 20.5L234 20.8L240 18.5L246 19.5L252 20.8L258 17.4L264 17.5L270 16.1L276 18L282 17.7L288 16.7L294 16.5L300 17.7L306 14.2L312 16.7L318 13.5L324 16.3L330 16L336 14L342 15.1L348 11.6L354 11.3L360 12.5L366 10.3L372 9.6L378 11.5L384 11.6L390 12.8L396 8.7L402 8L408 10.3L414 9.3L420 12.8L426 11.9L432 11.8L438 13L444 13L450 10.4L456 12.8L462 12.6L468 12L474 15.5L480 16.1L486 16.9L492 15.6L498 18.7L504 17.2L510 19.8L516 19.4L522 19.9L528 18.3L534 23L540 22.4L546 23.1L552 22.3L558 21.3L564 21.5L570 24L576 25.4L582 25.4L588 22.5L594 26.3L600 24.3L606 26.6L612 27.8L618 26.9L624 25.9L630 28.1L636 25.8L642 25.4L648 26.1L654 27.6L660 27.9L666 24.3L672 24.6L678 25L684 25.2L690 26.5L696 24.7L702 22.6L708 22.5L714 24.7L720 22.6L726 26.6L732 22.9L738 22.1L744 23.8L750 24.8L756 26.2L762 22.9L768 22.7L774 25.5L780 23.8L786 25.9L792 25.8L798 25.2L804 27.8L810 28.3L816 25.2L822 27.8L828 27.1L834 29.8L840 30.6L846 29.7L852 30.5L858 30.7L864 29.2L870 33L876 31.5L882 31L888 33.7L894 30.6L900 33L906 35.4L912 31.3L918 32L924 34.8L930 32L936 34.6L942 34.4L948 33.4L954 31.5L960 33.2L966 33.8L972 32.6L978 32.4L984 31.2L990 33L996 32.3L1002 30.4L1008 28.4L1014 29.2L1020 26.5L1026 28L1032 28.6L1038 26.6L1044 24.1L1050 25L1056 26.6L1062 24L1068 23.3L1074 24.8L1080 21.6L1086 22.5L1092 19.8L1098 18.9L1104 19.4L1110 19.5L1116 20.5L1122 20.7L1128 19.5L1134 17.9L1140 18.8L1146 18.6L1152 17.5L1158 19.5L1164 19.1L1170 19.5L1176 17.9L1182 20.6L1188 18.5L1194 21.3L1200 21.8L1206 18.2L1212 20.9L1218 18.3L1224 19.9L1230 18.8L1236 19L1242 21.5L1248 22.8L1254 20.9L1260 20.9L1266 19.5L1272 19.6L1278 20.9L1284 19.2L1290 19.3L1296 22.6L1302 22L1308 19.8L1314 18.9L1320 19.4L1326 21L1332 20L1338 17.9L1344 17.2L1350 15.7L1356 14.6L1362 17.5L1368 17.3L1374 14.7L1380 14.7L1386 15.5L1392 15.4L1398 14.4L1404 12.3L1410 13.9L1416 13L1422 11.1L1428 9.3L1434 9.6L1440 11.2L1440 46Z'/%3E%3C/svg%3E"); --rasgado-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46L0 24.3L6 22.4L12 21.4L18 19.4L24 19.4L30 22.1L36 19.8L42 19.7L48 16.6L54 16.9L60 17L66 16.8L72 15.5L78 14.5L84 14.3L90 14.9L96 13.9L102 13.3L108 10.6L114 11.3L120 10.1L126 9.4L132 10.7L138 10.8L144 11.5L150 12.4L156 12.7L162 12.8L168 9.8L174 8.8L180 12.9L186 9.8L192 13.7L198 12.9L204 12.5L210 14.3L216 10.5L222 13.2L228 11.8L234 14.3L240 13.1L246 13.2L252 17.3L258 16.7L264 15.4L270 18.6L276 17.9L282 18L288 18.8L294 16.4L300 17.7L306 17.9L312 18.7L318 19.2L324 20L330 17.8L336 19.3L342 21.6L348 21.3L354 19.1L360 18L366 17.7L372 19.6L378 16.7L384 16.6L390 20.5L396 17.4L402 17.2L408 16.2L414 18.1L420 15.8L426 18.1L432 18.6L438 15.8L444 15.9L450 16.5L456 17.6L462 18.1L468 15.1L474 19.2L480 18.4L486 15.8L492 19.4L498 17.4L504 19.3L510 17L516 20L522 20.6L528 20.8L534 22.4L540 22.1L546 23.6L552 18.9L558 25.1L564 24.6L570 23.1L576 25.2L582 23.8L588 25.3L594 26.3L600 29.3L606 28.3L612 30.4L618 28.3L624 29.9L630 31.7L636 32.7L642 29.8L648 32.8L654 32.7L660 29.4L666 33.8L672 33.2L678 31.3L684 34.5L690 31.2L696 31L702 30.5L708 34.9L714 33L720 33.2L726 32.2L732 30.6L738 32.1L744 31.8L750 28.5L756 28.1L762 27.4L768 29.3L774 29.4L780 29.3L786 27.2L792 28.9L798 26.4L804 25.7L810 26.1L816 25.2L822 26.4L828 24.7L834 26.1L840 27.5L846 27.3L852 24.1L858 25.3L864 24.4L870 25.5L876 23.3L882 24.3L888 24L894 25.1L900 30.8L906 26.6L912 25.3L918 25.3L924 27L930 22.9L936 27.6L942 29.2L948 26.9L954 27.7L960 26.6L966 30L972 29L978 28.2L984 30.3L990 30.4L996 27.4L1002 27.4L1008 26.4L1014 28.7L1020 27.4L1026 25.1L1032 26.3L1038 24.3L1044 23.9L1050 24.4L1056 25.5L1062 22.5L1068 24.5L1074 22.7L1080 23.4L1086 21.4L1092 20.8L1098 22.4L1104 19L1110 18.3L1116 19.6L1122 16.9L1128 18.2L1134 18.5L1140 16.6L1146 14.4L1152 15.4L1158 12.8L1164 11.8L1170 11.5L1176 14.4L1182 13.5L1188 11.3L1194 10.7L1200 13.3L1206 14.1L1212 12.4L1218 10.2L1224 13.5L1230 12.3L1236 10.2L1242 11.5L1248 10.4L1254 11.2L1260 12.8L1266 12.8L1272 13.8L1278 14.9L1284 15.1L1290 15.8L1296 16.3L1302 17.2L1308 17.6L1314 17.3L1320 14.9L1326 14.7L1332 16.1L1338 18.8L1344 19.6L1350 17L1356 17.4L1362 19.2L1368 17.1L1374 20.4L1380 18L1386 16.2L1392 19.1L1398 17.1L1404 16L1410 16.9L1416 19L1422 16.8L1428 15.7L1434 17.4L1440 18.8L1440 46Z'/%3E%3C/svg%3E"); --veta-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 76' preserveAspectRatio='none'%3E%3Cpath d='M0 12.8L6 10.1L12 9.1L18 10.5L24 11.8L30 10.3L36 9.5L42 13L48 12.4L54 12.1L60 11L66 12.5L72 8.4L78 10L84 8.7L90 8.4L96 10.4L102 11.6L108 10.6L114 9.2L120 7L126 10.1L132 10.2L138 11.2L144 8.4L150 11.1L156 7L162 10.7L168 10L174 9.6L180 11.1L186 11.3L192 7.2L198 10.6L204 9.9L210 6.4L216 12.1L222 10.9L228 10.1L234 11.7L240 11.5L246 11.5L252 10.5L258 11L264 11.5L270 15.3L276 12L282 17.1L288 16.7L294 13.4L300 15.4L306 17.3L312 17.3L318 16.9L324 18L330 18.8L336 17.4L342 16.5L348 19L354 19.3L360 18.6L366 19.1L372 20.3L378 18.5L384 19.8L390 17.1L396 14.4L402 20.9L408 20.2L414 18.6L420 17.6L426 17.1L432 15.4L438 18.4L444 17.3L450 18.4L456 16.5L462 17.6L468 13.6L474 14.2L480 14.2L486 15.3L492 16.5L498 16.7L504 15.4L510 15.8L516 15.8L522 13.6L528 13.4L534 12.2L540 11.7L546 14.7L552 12.5L558 13.8L564 12.9L570 13.2L576 15.8L582 12.5L588 13.5L594 13.1L600 14.3L606 16.8L612 9.4L618 15.7L624 15.8L630 12.7L636 13.1L642 16.2L648 15.6L654 15.7L660 16L666 14.4L672 14.7L678 11.4L684 17.3L690 17.3L696 18L702 17.4L708 13.7L714 16.4L720 17.3L726 17.6L732 15.2L738 14.3L744 13.5L750 14.9L756 15.7L762 13.5L768 11.5L774 13.2L780 9.7L786 12.6L792 9.9L798 11.8L804 10.2L810 10.2L816 7L822 10.6L828 8.5L834 7.3L840 5.3L846 6L852 7.2L858 8.1L864 5.3L870 3.5L876 6.2L882 7.9L888 6.9L894 7.2L900 4.6L906 4.6L912 4.7L918 5.2L924 3.2L930 6.4L936 4.1L942 7.1L948 4.8L954 6.5L960 6L966 7L972 7.6L978 5.4L984 6.4L990 8.8L996 9L1002 9.4L1008 8.7L1014 7.4L1020 9.8L1026 11.3L1032 8.8L1038 10.3L1044 9.1L1050 9.7L1056 12.7L1062 9.3L1068 8.6L1074 9.5L1080 8L1086 10.6L1092 8.3L1098 10.5L1104 8.9L1110 12.3L1116 7.6L1122 10.8L1128 7.2L1134 6.6L1140 6.5L1146 7.6L1152 9.3L1158 9.2L1164 5.9L1170 5.5L1176 7.9L1182 5.5L1188 4.9L1194 5.6L1200 9.8L1206 6.4L1212 4.7L1218 6.4L1224 9.3L1230 7.9L1236 8L1242 6.8L1248 8.8L1254 7.2L1260 8.6L1266 7.4L1272 8.7L1278 9.7L1284 7.1L1290 12L1296 12.1L1302 6.6L1308 10.5L1314 10.7L1320 12.8L1326 10.2L1332 13.1L1338 14.7L1344 12.9L1350 15.3L1356 13.3L1362 13.9L1368 16.9L1374 18.8L1380 18.1L1386 14.8L1392 14.7L1398 16.9L1404 15.2L1410 19.9L1416 19.5L1422 18.6L1428 18.7L1434 20.4L1440 16.2L1440 41.2L1434 39.6L1428 39.3L1422 41.1L1416 43L1410 43.9L1404 42.3L1398 44.4L1392 45.4L1386 45.5L1380 44.7L1374 44.7L1368 47.3L1362 47.5L1356 44.6L1350 45.7L1344 47.2L1338 47.9L1332 50L1326 51L1320 49.4L1314 48.9L1308 49.8L1302 52L1296 52.6L1290 49.3L1284 49.2L1278 50.9L1272 49.6L1266 49.5L1260 50.9L1254 50.9L1248 52.8L1242 51.5L1236 49L1230 48.8L1224 49.9L1218 48.3L1212 50.9L1206 48.2L1200 51.8L1194 51.3L1188 48.5L1182 50.6L1176 47.9L1170 49.5L1164 49.1L1158 49.5L1152 47.5L1146 48.6L1140 48.8L1134 47.9L1128 49.5L1122 50.7L1116 50.5L1110 49.5L1104 49.4L1098 48.9L1092 49.8L1086 52.5L1080 51.6L1074 54.8L1068 53.3L1062 54L1056 56.6L1050 55L1044 54.1L1038 56.6L1032 58.6L1026 58L1020 56.5L1014 59.2L1008 58.4L1002 60.4L996 62.3L990 63L984 61.2L978 62.4L972 62.6L966 63.8L960 63.2L954 61.5L948 63.4L942 64.4L936 64.6L930 62L924 64.8L918 62L912 61.3L906 65.4L900 63L894 60.6L888 63.7L882 61L876 61.5L870 63L864 59.2L858 60.7L852 60.5L846 59.7L840 60.6L834 59.8L828 57.1L822 57.8L816 55.2L810 58.3L804 57.8L798 55.2L792 55.8L786 55.9L780 53.8L774 55.5L768 52.7L762 52.9L756 56.2L750 54.8L744 53.8L738 52.1L732 52.9L726 56.6L720 52.6L714 54.7L708 52.5L702 52.6L696 54.7L690 56.5L684 55.2L678 55L672 54.6L666 54.3L660 57.9L654 57.6L648 56.1L642 55.4L636 55.8L630 58.1L624 55.9L618 56.9L612 57.8L606 56.6L600 54.3L594 56.3L588 52.5L582 55.4L576 55.4L570 54L564 51.5L558 51.3L552 52.3L546 53.1L540 52.4L534 53L528 48.3L522 49.9L516 49.4L510 49.8L504 47.2L498 48.7L492 45.6L486 46.9L480 46.1L474 45.5L468 42L462 42.6L456 42.8L450 40.4L444 43L438 43L432 41.8L426 41.9L420 42.8L414 39.3L408 40.3L402 38L396 38.7L390 42.8L384 41.6L378 41.5L372 39.6L366 40.3L360 42.5L354 41.3L348 41.6L342 45.1L336 44L330 46L324 46.3L318 43.5L312 46.7L306 44.2L300 47.7L294 46.5L288 46.7L282 47.7L276 48L270 46.1L264 47.5L258 47.4L252 50.8L246 49.5L240 48.5L234 50.8L228 50.5L222 48.1L216 48.8L210 49.7L204 50L198 48.7L192 47.4L186 49.3L180 46.8L174 50.3L168 46.3L162 49.1L156 45.8L150 49.6L144 49.1L138 44.9L132 48.9L126 48.3L120 47.8L114 45.7L108 45.7L102 48L96 48.7L90 46.4L84 46.7L78 47L72 46.8L66 45.9L60 45.7L54 45.8L48 48.9L42 50.8L36 54L30 48L24 48.5L18 51.5L12 50.1L6 52.2L0 54.7Z'/%3E%3C/svg%3E"); --veta-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 76' preserveAspectRatio='none'%3E%3Cpath d='M0 5.3L6 8.4L12 7.1L18 8L24 6.7L30 8L36 8.1L42 7.9L48 5L54 4.9L60 8.5L66 9.7L72 6.4L78 5.8L84 5.8L90 7.5L96 8.5L102 10.6L108 9.1L114 11.4L120 9.1L126 10.9L132 11.8L138 12L144 9.2L150 10.1L156 10.9L162 7.5L168 8.8L174 10.2L180 10.5L186 8.2L192 8.9L198 7.6L204 9.6L210 7.9L216 10.7L222 7.3L228 5.9L234 8.6L240 6.3L246 9.8L252 5.9L258 8.8L264 4.9L270 4.6L276 6.8L282 6.6L288 4.1L294 7L300 6.8L306 6.9L312 6L318 4.4L324 4L330 8L336 8.2L342 8.5L348 6.5L354 8.7L360 5.1L366 4.4L372 5.2L378 5.1L384 7.3L390 5.8L396 6.3L402 11.1L408 10.1L414 12.3L420 9.8L426 10L432 13.7L438 13.5L444 12.8L450 13.8L456 15.2L462 12.3L468 11.9L474 15.3L480 13.4L486 15L492 13.2L498 14.7L504 15.6L510 15.6L516 14.7L522 18.5L528 14.5L534 15.7L540 14.8L546 18.5L552 19.3L558 18.8L564 18.3L570 15L576 18.8L582 18L588 16L594 14.4L600 13.4L606 15.2L612 15.8L618 13.7L624 14.7L630 13.7L636 14.1L642 16.1L648 12.2L654 16.3L660 11.7L666 15.8L672 14.3L678 13.4L684 14.3L690 12.9L696 15.1L702 12.2L708 16.1L714 12.8L720 15.7L726 16.1L732 13L738 15.7L744 16L750 15.8L756 14.4L762 13.9L768 15.4L774 17.5L780 16.9L786 16.1L792 16L798 19.9L804 17.3L810 17.5L816 19L822 18L828 21L834 19.8L840 16.3L846 17.8L852 16.3L858 17.3L864 20.4L870 18.6L876 16.1L882 20L888 18.6L894 16.1L900 15.2L906 16.3L912 17.1L918 13.8L924 15.4L930 14.3L936 14.4L942 14.6L948 14.3L954 11.4L960 11.4L966 15L972 13.3L978 11.6L984 9.5L990 11.8L996 9.2L1002 9.3L1008 7.4L1014 9.2L1020 7.6L1026 8.2L1032 10.7L1038 10.6L1044 10.6L1050 6L1056 6.5L1062 5.2L1068 6.2L1074 10.1L1080 8.9L1086 9.5L1092 8.2L1098 9.7L1104 7L1110 7.4L1116 5.9L1122 8.6L1128 10.6L1134 9L1140 11.2L1146 10.9L1152 8.1L1158 9.8L1164 12.1L1170 12.3L1176 8.1L1182 12.6L1188 10L1194 9.9L1200 11.3L1206 12.1L1212 8.9L1218 11.8L1224 8.3L1230 9.4L1236 10.3L1242 9L1248 9.5L1254 11.9L1260 8.9L1266 9.2L1272 9.9L1278 8L1284 2.5L1290 10.3L1296 7.5L1302 7.7L1308 4.9L1314 8.5L1320 7.4L1326 7.6L1332 6.3L1338 6L1344 3.7L1350 6.2L1356 7.1L1362 5L1368 5.2L1374 5.4L1380 3.2L1386 3.8L1392 6.1L1398 2.5L1404 3L1410 7.6L1416 5.1L1422 3.9L1428 6.8L1434 4.6L1440 6L1440 48.8L1434 47.4L1428 45.7L1422 46.8L1416 49L1410 46.9L1404 46L1398 47.1L1392 49.1L1386 46.2L1380 48L1374 50.4L1368 47.1L1362 49.2L1356 47.4L1350 47L1344 49.6L1338 48.8L1332 46.1L1326 44.7L1320 44.9L1314 47.3L1308 47.6L1302 47.2L1296 46.3L1290 45.8L1284 45.1L1278 44.9L1272 43.8L1266 42.8L1260 42.8L1254 41.2L1248 40.4L1242 41.5L1236 40.2L1230 42.3L1224 43.5L1218 40.2L1212 42.4L1206 44.1L1200 43.3L1194 40.7L1188 41.3L1182 43.5L1176 44.4L1170 41.5L1164 41.8L1158 42.8L1152 45.4L1146 44.4L1140 46.6L1134 48.5L1128 48.2L1122 46.9L1116 49.6L1110 48.3L1104 49L1098 52.4L1092 50.8L1086 51.4L1080 53.4L1074 52.7L1068 54.5L1062 52.5L1056 55.5L1050 54.4L1044 53.9L1038 54.3L1032 56.3L1026 55.1L1020 57.4L1014 58.7L1008 56.4L1002 57.4L996 57.4L990 60.4L984 60.3L978 58.2L972 59L966 60L960 56.6L954 57.7L948 56.9L942 59.2L936 57.6L930 52.9L924 57L918 55.3L912 55.3L906 56.6L900 60.8L894 55.1L888 54L882 54.3L876 53.3L870 55.5L864 54.4L858 55.3L852 54.1L846 57.3L840 57.5L834 56.1L828 54.7L822 56.4L816 55.2L810 56.1L804 55.7L798 56.4L792 58.9L786 57.2L780 59.3L774 59.4L768 59.3L762 57.4L756 58.1L750 58.5L744 61.8L738 62.1L732 60.6L726 62.2L720 63.2L714 63L708 64.9L702 60.5L696 61L690 61.2L684 64.5L678 61.3L672 63.2L666 63.8L660 59.4L654 62.7L648 62.8L642 59.8L636 62.7L630 61.7L624 59.9L618 58.3L612 60.4L606 58.3L600 59.3L594 56.3L588 55.3L582 53.8L576 55.2L570 53.1L564 54.6L558 55.1L552 48.9L546 53.6L540 52.1L534 52.4L528 50.8L522 50.6L516 50L510 47L504 49.3L498 47.4L492 49.4L486 45.8L480 48.4L474 49.2L468 45.1L462 48.1L456 47.6L450 46.5L444 45.9L438 45.8L432 48.6L426 48.1L420 45.8L414 48.1L408 46.2L402 47.2L396 47.4L390 50.5L384 46.6L378 46.7L372 49.6L366 47.7L360 48L354 49.1L348 51.3L342 51.6L336 49.3L330 47.8L324 50L318 49.2L312 48.7L306 47.9L300 47.7L294 46.4L288 48.8L282 48L276 47.9L270 48.6L264 45.4L258 46.7L252 47.3L246 43.2L240 43.1L234 44.3L228 41.8L222 43.2L216 40.5L210 44.3L204 42.5L198 42.9L192 43.7L186 39.8L180 42.9L174 38.8L168 39.8L162 42.8L156 42.7L150 42.4L144 41.5L138 40.8L132 40.7L126 39.4L120 40.1L114 41.3L108 40.6L102 43.3L96 43.9L90 44.9L84 44.3L78 44.5L72 45.5L66 46.8L60 47L54 46.9L48 46.6L42 49.7L36 49.8L30 52.1L24 49.4L18 49.4L12 51.4L6 52.4L0 54.3Z'/%3E%3C/svg%3E"); }
-.estrato::before, .estrato:nth-of-type(even)::before {
-  top: -45px; height: 46px; transform: none;
-  -webkit-mask: var(--rasgado-1) center / 100% 100% no-repeat; mask: var(--rasgado-1) center / 100% 100% no-repeat;
-}
-.estrato:nth-of-type(even)::before { -webkit-mask-image: var(--rasgado-2); mask-image: var(--rasgado-2); }
-.estrato::after {
-  top: -45px;
-  -webkit-mask: var(--rasgado-1) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
-          mask: var(--rasgado-1) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
-}
-.estrato:nth-of-type(even)::after {
-  -webkit-mask: var(--rasgado-2) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
-          mask: var(--rasgado-2) top / 100% 46px no-repeat, linear-gradient(#000 0 0) 0 45px / 100% calc(100% - 45px) no-repeat;
-}
-.estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
 /* La capa de abajo que asoma por el rasgado: papel claro, o una textura de sus obras */
 .veta {
   position: absolute; left: 0; right: 0; top: -75px; height: 76px; z-index: 1; pointer-events: none;
@@ -979,7 +949,6 @@ a { color: inherit; }
 :root:not([data-texturas="0"]) .estrato--cita::after { opacity: .75; }
 .cita-grande { margin: 0 auto; max-width: 25em; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.4vw, 2.8rem); line-height: 1.22; text-wrap: balance; }
 .cita-grande p { margin: 0; }
-.estrato--roca { overflow-x: clip; }
 
 /* ---------- Ramitas y piedras sueltas ---------- */
 .ramita, .piedras { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(3px 7px 5px rgba(0, 0, 0, .38)); }
