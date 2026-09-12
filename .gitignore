@@ -2,5 +2,6 @@
 .vercel
 # Descargas originales (pesadas); el sitio usa las versiones optimizadas de public/img/
 originales/
-# Salida de herramientas/capturas.mjs
+# Salida de herramientas/capturas.mjs y herramientas/huellas.mjs
 capturas/
+huellas/

@@ -72,6 +72,7 @@ Portfolio web de **Quetzal · Dafne Ferreyra**, que pinta con tierras y pigmento
 
 - `node herramientas/capturas.mjs [url]` saca capturas de escritorio (1280) y celular (390) en `capturas/`. Hay que mirarlas: ningún test ve un borde roto.
 - La consola tiene que quedar sin errores y el celular sin scroll horizontal. El script avisa de las dos cosas.
+- Un refactor que no debe cambiar lo que se ve se prueba con `node herramientas/huellas.mjs [ref]`: compara al píxel las acuarelas del `script.js` de `ref` (por defecto `staging`) con el de `public/`.
 - Para verificar se usa Chrome headless por CDP, no el panel Browser.
 
 ## Artifact privado (modo edición)

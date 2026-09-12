@@ -9,9 +9,7 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
   - Con `#ancla` en la URL da capturas en blanco: scrollear por JS.
   - Simular un celular exige `Emulation.setDeviceMetricsOverride`, porque la ventana tiene ancho mínimo.
   - Con emulación de celular, si algo desborda, `innerWidth` crece con la página: el desborde se mide contra el ancho emulado.
-- **Comparar acuarelas al píxel (antes/después de un refactor):**
-  - Los textos destacados no salen iguales en cada carga: `pintarZona` conserva la primera pintura si el ancho cambia menos de 15%, y eso depende de cuándo cargan las fuentes. Llamar a `zonaPintada()` directo.
-  - El taller usa `Math.random`: sembrarlo por CDP antes de cada pincelada.
+- **Comparar acuarelas al píxel a mano falla:** los textos destacados salen distintos según cuándo cargan las fuentes (`pintarZona` conserva la primera pintura) y el taller usa `Math.random`. `herramientas/huellas.mjs` ya resuelve las dos cosas.
 
 ## CSS
 

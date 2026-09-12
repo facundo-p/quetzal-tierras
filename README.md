@@ -32,6 +32,8 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 | `public/img/texturas/` | Texturas de obras de la artista |
 | `CHANGELOG.md` | Cambios de cada versión (privado) |
 | `herramientas/capturas.mjs` | Capturas de escritorio y celular para revisar |
+| `herramientas/huellas.mjs` | Compara al píxel las acuarelas contra otra rama (para refactors) |
+| `herramientas/chrome.mjs` | Chrome headless por CDP, compartido por las dos anteriores |
 | `originales/` | Descargas originales, sin versionar |
 
 ### Partes interactivas
