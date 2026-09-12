@@ -788,7 +788,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const fs = Math.max(12, Math.round(W * .018));
       x.font = `italic 300 ${fs}px Fahkwang, "Helvetica Neue", Arial, sans-serif`;
       x.fillStyle = 'rgba(39, 26, 19, .55)'; x.textAlign = 'right';
-      x.fillText('Pintado con tierras de Quetzal · Del color a la esencia', W - fs, H - fs);
+      x.fillText('Pintado en Quetzal – del color a la esencia', W - fs, H - fs);
       c.toBlob((blob) => ok(blob), 'image/png');
     });
     const nombreArchivo = () => `pintura-quetzal-${new Date().toISOString().slice(0, 10)}.png`;
