@@ -22,15 +22,35 @@ function alScrollear(fn) {
   fn();
 }
 
-// Borde irregular de papel de acuarela
-function bordeDePapel(el, s) {
-  const azar = semilla(s), j = () => azar() * .9, pts = [];
-  for (let i = 0; i < 28; i++) pts.push(`${((i / 28) * 100).toFixed(2)}% ${j().toFixed(2)}%`);
-  for (let i = 0; i < 22; i++) pts.push(`${(100 - j()).toFixed(2)}% ${((i / 22) * 100).toFixed(2)}%`);
-  for (let i = 0; i < 28; i++) pts.push(`${(100 - (i / 28) * 100).toFixed(2)}% ${(100 - j()).toFixed(2)}%`);
-  for (let i = 0; i < 22; i++) pts.push(`${j().toFixed(2)}% ${(100 - (i / 22) * 100).toFixed(2)}%`);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// aria-pressed de un grupo de botones: queda presionado el que cumple esElegido
+const marcarElegido = (botones, esElegido) => botones.forEach((b) => b.setAttribute('aria-pressed', String(esElegido(b))));
+
+// Un diálogo se cierra con su botón (si tiene) o tocando el fondo
+function cerrable(dialogo, botonCerrar) {
+  if (botonCerrar) dialogo.querySelector(botonCerrar)?.addEventListener('click', () => dialogo.close());
+  dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
+}
+
+// El puntero se levanta, se cancela o pierde la captura
+const alSoltar = (el, fn) => ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => el.addEventListener(t, fn));
+
+// Borde irregular: el recorte recorre los cuatro lados (`largo` puntos arriba y abajo, `alto` a los costados)
+// y cada punto entra hasta `amp` % hacia adentro
+function bordeIrregular(el, s, amp, largo, alto) {
+  const azar = semilla(s), j = () => azar() * amp, pts = [];
+  const lado = (n, fn) => { for (let i = 0; i < n; i++) pts.push(fn(i / n)); };
+  lado(largo, (t) => `${(t * 100).toFixed(2)}% ${j().toFixed(2)}%`);
+  lado(alto, (t) => `${(100 - j()).toFixed(2)}% ${(t * 100).toFixed(2)}%`);
+  lado(largo, (t) => `${(100 - t * 100).toFixed(2)}% ${(100 - j()).toFixed(2)}%`);
+  lado(alto, (t) => `${j().toFixed(2)}% ${(100 - t * 100).toFixed(2)}%`);
   el.style.clipPath = `polygon(${pts.join(', ')})`;
 }
+// Papel de acuarela: borde fino
+function bordeDePapel(el, s) { bordeIrregular(el, s, .9, 28, 22); }
+// Paneles de revoque y muestras de pincel: borde más roto
+function bordeRoto(el, s, amp = 1.8) { bordeIrregular(el, s, amp, 34, 18); }
 
 /* ---------- Acuarela: la de las cintas, el sendero, los textos destacados y el taller ---------- */
 // Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
@@ -43,6 +63,15 @@ const lienzoNuevo = (w, h) => {
   if (w) { c.width = w; c.height = h; }
   return c;
 };
+// Copia de un lienzo, del mismo tamaño
+const copiaDe = (lienzo) => {
+  const copia = lienzoNuevo();
+  copia.width = lienzo.width; copia.height = lienzo.height;
+  copia.getContext('2d').drawImage(lienzo, 0, 0);
+  return copia;
+};
+// Tinta de un color: el color con opacidad a. La carga suma pigmento, sin pasar de opaco.
+const tintaDe = (color, carga = 1) => (a) => rgba(color, Math.min(1, a * carga));
 // Resolución de los lienzos: la pantalla, con tope (más píxeles no se notan en la acuarela y cuestan)
 const DENSIDAD_MAX = 2;
 const DENSIDAD_LIVIANA = 1.5; // lienzos grandes o que se redibujan seguido
@@ -142,6 +171,13 @@ function revelarAcuarela(lienzos, receta, tinta, dpr, zona = { x: 0, y: 0, w: li
   if (receta.bordeAlfa) juntarBorde(p);
   asentar(p);
 }
+// Suma un lienzo encima como veladura: multiplica, como otra capa de acuarela transparente
+function veladura(ctx, lienzo, zona) {
+  ctx.globalCompositeOperation = 'multiply';
+  if (zona) { const { x, y, w, h } = zona; ctx.drawImage(lienzo, x, y, w, h, x, y, w, h); }
+  else ctx.drawImage(lienzo, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+}
 
 // Pincel que pinta contornos como acuarela. Los contornos de una llamada se pintan juntos,
 // de una pasada (no se oscurecen donde se tocan).
@@ -153,7 +189,7 @@ function pincel(PW, PH, dpr) {
     cm.fillStyle = '#000';
     contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
     revelarAcuarela(lienzos, ACUARELA_DE_CONTORNOS, tinta, dpr);
-    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lienzos.lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+    veladura(destino, lienzos.lavado);
   };
 }
 
@@ -215,7 +251,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
   const frasco = document.querySelector('.frasco');
   const grupo = frasco?.querySelector('.particulas');
   if (frasco && grupo) {
-    const svgNS = 'http://www.w3.org/2000/svg';
     const azar = semilla(42);
     const entre = (a, b) => a + (b - a) * azar();
     const tipos = [
@@ -226,7 +261,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const particulas = [];
     for (const t of tipos) {
       for (let i = 0; i < t.n; i++) {
-        const el = document.createElementNS(svgNS, 'circle');
+        const el = document.createElementNS(SVG_NS, 'circle');
         const x0 = entre(42, 178);
         el.setAttribute('r', entre(...t.r).toFixed(2));
         el.setAttribute('fill', t.colores[Math.floor(azar() * t.colores.length)]);
@@ -270,7 +305,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
   const visor = document.querySelector('.visor-tierra');
   const muestra = document.querySelector('.muestra-tierra');
   if (mapa && visor && muestra && pastillas.length) {
-    const svgNS = 'http://www.w3.org/2000/svg';
     const svg = mapa.querySelector('.mapa__svg');
     const vb = svg.viewBox.baseVal;
     const capaPines = mapa.querySelector('.mapa__pines');
@@ -349,7 +383,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         if (prov) {
           const k = manos.get(prov) || 0;
           manos.set(prov, k + 1);
-          const capa = document.createElementNS(svgNS, 'use');
+          const capa = document.createElementNS(SVG_NS, 'use');
           capa.setAttribute('href', prov.getAttribute('href'));
           capa.setAttribute('filter', `url(#acuarela-${(k % 3) + 1})`);
           capa.setAttribute('transform', `translate(${k * 1.6} ${k * -1.2})`);
@@ -391,6 +425,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
     // Pinceladas de pintura blanca detrás del mapa
     const gesso = mapa.querySelector('.mapa__gesso');
+    const GESSO = '#F9F6EF', GESSO_RGB = '249, 246, 239'; // el mismo blanco: opaco para el cuerpo, con alfa para las cerdas
     const pintarGesso = () => {
       const r = gesso.getBoundingClientRect();
       if (!r.width) return;
@@ -404,7 +439,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const pasadas = Math.max(4, Math.round(H / (W * .42)));
       const ancho = (H / pasadas) * 1.45;
       // Base pareja en el centro: entre pasada y pasada no quedan huecos (los bordes los definen las pinceladas)
-      g.fillStyle = '#F9F6EF';
+      g.fillStyle = GESSO;
       g.fillRect(W * .12, H * .06, W * .76, H * .88);
       for (let k = 0; k < pasadas; k++) {
         const yc = ((k + .5) * H) / pasadas + (azar() - .5) * ancho * .12;
@@ -415,7 +450,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
         // Cuerpo de la pincelada: pintura cargada, opaca, con los extremos deshilachados
         const xa = x0 + W * .03, xb = x1 - W * .03;
-        g.fillStyle = '#F9F6EF';
+        g.fillStyle = GESSO;
         g.beginPath();
         for (let x = xa; x <= xb; x += 8) g.lineTo(x, yEn(x, .08));
         for (let t = .08; t <= .92; t += .04) { const x = xb - azar() * W * .04; g.lineTo(x, yEn(x, t)); }
@@ -431,7 +466,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
           const interior = borde < .6;
           if (interior && azar() > .22) continue;
           const alfa = interior ? .18 + azar() * .3 : (.45 + .55 * (1 - borde ** 3)) * (.6 + azar() * .4);
-          const tono = interior ? (azar() > .5 ? '255, 253, 249' : '232, 226, 214') : '249, 246, 239';
+          const tono = interior ? (azar() > .5 ? '255, 253, 249' : '232, 226, 214') : GESSO_RGB;
           const xs = x0 + azar() * W * .07 * (.2 + borde), xe = x1 - azar() * W * .09 * (.2 + borde);
           g.strokeStyle = `rgba(${tono}, ${alfa.toFixed(3)})`;
           g.lineWidth = 1.2 + azar() * 2.2;
@@ -490,8 +525,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       visor.setAttribute('aria-label', nombreDe(p));
       visor.showModal();
     };
-    visor.querySelector('.visor-tierra__cerrar').addEventListener('click', () => visor.close());
-    visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); });
+    cerrable(visor, '.visor-tierra__cerrar');
 
     const abrir = (p) => (escritorio.matches ? mostrarMuestra(p) : abrirVisor(p));
 
@@ -537,7 +571,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
     const elegirColor = (p) => {
       color = colorDe(p);
-      pastillas.forEach((q) => q.setAttribute('aria-pressed', String(q === p)));
+      marcarElegido(pastillas, (q) => q === p);
       nombreColor.textContent = nombreDe(p);
       pedirMuestras();
     };
@@ -546,7 +580,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 
     const elegirPincel = (b) => {
       pincel = PINCELES[b.dataset.pincel] || PINCELES.aguada;
-      botonesPincel.forEach((q) => q.setAttribute('aria-pressed', String(q === b)));
+      marcarElegido(botonesPincel, (q) => q === b);
       pedirMuestras();
     };
     botonesPincel.forEach((b) => b.addEventListener('click', () => elegirPincel(b)));
@@ -561,9 +595,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const medir = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width) return;
-      const anterior = lienzoNuevo();
-      anterior.width = fija.width; anterior.height = fija.height;
-      if (ancho) anterior.getContext('2d').drawImage(fija, 0, 0);
+      const anterior = copiaDe(fija);
       dpr = densidad(DENSIDAD_LIVIANA);
       ancho = r.width;
       const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
@@ -650,15 +682,14 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       return { x, y, w, h };
     };
     // La pincelada en curso, revelada como acuarela en el lienzo del lavado
-    const revelar = (zona) => revelarAcuarela(trabajo, pincel, (a) => rgba(color, a), dpr, zona);
+    const revelar = (zona) => revelarAcuarela(trabajo, pincel, tintaDe(color), dpr, zona);
     // En pantalla: lo ya pintado y encima la pincelada en curso, como veladura
-    const mostrar = ({ x, y, w, h }) => {
+    const mostrar = (zona) => {
+      const { x, y, w, h } = zona;
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(x, y, w, h);
       ctx.drawImage(fija, x, y, w, h, x, y, w, h);
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.drawImage(lavado, x, y, w, h, x, y, w, h);
-      ctx.globalCompositeOperation = 'source-over';
+      veladura(ctx, lavado, zona);
     };
     const render = () => {
       pendiente = false;
@@ -675,9 +706,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       if (!caja) return;
       render();
       guardarEstado();
-      cFija.globalCompositeOperation = 'multiply';
-      cFija.drawImage(lavado, 0, 0);
-      cFija.globalCompositeOperation = 'source-over';
+      veladura(cFija, lavado);
       caja = null;
     };
 
@@ -733,7 +762,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       fijar();
       if (muestrasDiferidas) { muestrasDiferidas = false; pedirMuestras(); }
     };
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => lienzo.addEventListener(t, soltar));
+    alSoltar(lienzo, soltar);
 
     // Deshacer: se guarda cómo estaba el papel antes de cada pincelada (y antes de limpiar)
     const historial = [];
@@ -741,10 +770,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     // aria-disabled y no disabled: así el botón no pierde el foco al vaciarse el historial
     const actualizarDeshacer = () => botonDeshacer?.setAttribute('aria-disabled', String(historial.length === 0));
     function guardarEstado() {
-      const copia = lienzoNuevo();
-      copia.width = fija.width; copia.height = fija.height;
-      copia.getContext('2d').drawImage(fija, 0, 0);
-      historial.push(copia);
+      historial.push(copiaDe(fija));
       if (historial.length > 25) historial.shift();
       actualizarDeshacer();
     }
@@ -786,7 +812,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const x = c.getContext('2d');
       x.fillStyle = '#FBF8F1'; x.fillRect(0, 0, W, H);
       x.globalAlpha = .1; x.fillStyle = x.createPattern(texturas.textura, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1;
-      x.globalCompositeOperation = 'multiply'; x.drawImage(fija, 0, 0); x.globalCompositeOperation = 'source-over';
+      veladura(x, fija);
       const fs = Math.max(12, Math.round(W * .018));
       x.font = `italic 300 ${fs}px Fahkwang, "Helvetica Neue", Arial, sans-serif`;
       x.fillStyle = 'rgba(39, 26, 19, .55)'; x.textAlign = 'right';
@@ -838,7 +864,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const botonesGrosor = [...document.querySelectorAll('[data-grosor]')];
     botonesGrosor.forEach((b) => b.addEventListener('click', () => {
       factorGrosor = Number(b.dataset.grosor) || 1;
-      botonesGrosor.forEach((q) => q.setAttribute('aria-pressed', String(q === b)));
+      marcarElegido(botonesGrosor, (q) => q === b);
     }));
 
     // Muestras de pinceles y grosores: una pincelada de prueba con el motor del taller, en el color elegido.
@@ -892,8 +918,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         visor.showModal();
       });
     });
-    visor.querySelector('.visor__cerrar').addEventListener('click', () => visor.close());
-    visor.addEventListener('click', (e) => { if (e.target === visor) visor.close(); });
+    cerrable(visor, '.visor__cerrar');
   }
 }
 
@@ -931,8 +956,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   const cajon = document.getElementById(b.dataset.abrirCajon);
   if (!cajon?.showModal) return;
   b.addEventListener('click', () => cajon.showModal());
-  cajon.querySelector('.cajon__cerrar')?.addEventListener('click', () => cajon.close());
-  cajon.addEventListener('click', (e) => { if (e.target === cajon) cajon.close(); });
+  cerrable(cajon, '.cajon__cerrar');
 });
 
 /* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas y cantidad de texto ---------- */
@@ -948,7 +972,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   const botonesOpcion = [...document.querySelectorAll('[data-opcion]')];
   const ponerOpcion = (clave, valor) => {
     raiz.dataset[clave] = valor;
-    botonesOpcion.forEach((b) => { if (b.dataset.opcion === clave) b.setAttribute('aria-pressed', String(b.dataset.valor === valor)); });
+    marcarElegido(botonesOpcion.filter((b) => b.dataset.opcion === clave), (b) => b.dataset.valor === valor);
     guardarPref(clave, valor);
   };
   botonesOpcion.forEach((b) => b.addEventListener('click', () => ponerOpcion(b.dataset.opcion, b.dataset.valor)));
@@ -958,7 +982,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
 
   const botonesTxt = [...document.querySelectorAll('[data-textos]')];
   const ponerTextos = (modo) => {
-    botonesTxt.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.textos === modo)));
+    marcarElegido(botonesTxt, (b) => b.dataset.textos === modo);
     plegables.forEach((el) => plegar(el, modo === 'todo'));
     guardarPref('textos', modo);
   };
@@ -967,15 +991,6 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
 }
 
 /* ---------- Paneles de revoque: bordes rotos ---------- */
-function bordeRoto(el, s, amp = 1.8) {
-  const azar = semilla(s), j = () => azar() * amp, pts = [];
-  const lado = (n, fn) => { for (let i = 0; i < n; i++) pts.push(fn(i / n)); };
-  lado(34, (t) => `${(t * 100).toFixed(2)}% ${j().toFixed(2)}%`);
-  lado(18, (t) => `${(100 - j()).toFixed(2)}% ${(t * 100).toFixed(2)}%`);
-  lado(34, (t) => `${(100 - t * 100).toFixed(2)}% ${(100 - j()).toFixed(2)}%`);
-  lado(18, (t) => `${j().toFixed(2)}% ${(100 - t * 100).toFixed(2)}%`);
-  el.style.clipPath = `polygon(${pts.join(', ')})`;
-}
 document.querySelectorAll('.revoque__placa').forEach((el, i) => bordeRoto(el, 50 + i));
 
 /* ---------- Portada: cintas de acuarela con los pigmentos de las tierras ---------- */
@@ -1005,7 +1020,7 @@ function cinta(k, W, H, azar) {
       const dpr = densidad(DENSIDAD_MAX);
       lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
       const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], (a) => rgba(color, a), ctx));
+      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], tintaDe(color), ctx));
     };
     new ResizeObserver(pintar).observe(lienzo);
   }
@@ -1121,7 +1136,7 @@ function zonaPintada(W, H, color, s, filas, carga = 1) {
   const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
   const alto = H / (filas + .6), margen = alto * .3;
   const pinceladas = Array.from({ length: filas }, (_, f) => pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar));
-  pintar(pinceladas, (a) => rgba(color, Math.min(1, a * carga)), ctx);
+  pintar(pinceladas, tintaDe(color, carga), ctx);
   return lienzo;
 }
 {
@@ -1188,6 +1203,36 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     return plantilla.innerHTML;
   };
   const idArchivo = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(id);
+  const SECCIONES_EDITABLES = ['textos', 'fotos', 'tamanos', 'tierras'];
+  // Cambios a partir de lo guardado: una copia de cada sección, para editarla sin tocar lo guardado
+  const copiaDeCambios = (guardado = {}) => Object.fromEntries(SECCIONES_EDITABLES.map((k) => [k, { ...(guardado[k] || {}) }]));
+
+  // Las fotos grandes se achican antes de subirlas (máximo 1800 px de lado)
+  const achicarArchivo = async (archivo) => {
+    try {
+      const bmp = await createImageBitmap(archivo);
+      const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      if (k === 1 && archivo.size < 1.5e6) return archivo;
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return await new Promise((ok) => c.toBlob((b) => ok(b || archivo), 'image/jpeg', .86));
+    } catch { return archivo; }
+  };
+  const TIPOS_DE_FOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  // Achica la foto y la sube al almacén de archivos del sitio; devuelve { url, id }
+  const subirFoto = async (archivos, archivo) => {
+    const listo = await achicarArchivo(archivo);
+    return archivos.upload(listo, { type: TIPOS_DE_FOTO.includes(listo.type) ? listo.type : 'image/jpeg' });
+  };
+  const MENSAJES_DE_SUBIDA = {
+    too_large: 'La foto pesa demasiado. Probá con una más liviana.',
+    unsupported_type: 'Ese formato no se puede usar. Subí una foto JPG, PNG o WebP.',
+    rate_limited: 'Demasiados intentos seguidos. Esperá un momento y probá de nuevo.',
+    quota_or_state: 'No queda espacio para más fotos en esta página.',
+    upstream_auth: 'Se cerró la sesión. Recargá la página e ingresá de nuevo.',
+  };
+  const errorDeSubida = (e) => MENSAJES_DE_SUBIDA[e?.code] || 'No se pudo subir la foto. Probá de nuevo.';
   const textos = () => [...document.querySelectorAll('[data-ed]')];
   const fotos = () => [...document.querySelectorAll('img[data-ed-img]')];
   const bloqueDe = (img) => img.closest('figure, .cuadro') || img;
@@ -1258,7 +1303,7 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     abrir.hidden = false;
 
     let editando = false, sucio = false, elegida = null;
-    let cambios = { textos: {}, fotos: {}, tamanos: {}, tierras: {} };
+    let cambios = copiaDeCambios();
     const decir = (msg) => { estado.textContent = msg; };
     const marcar = (valor) => {
       sucio = valor;
@@ -1268,7 +1313,7 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     const cerrarHerramientas = () => { herramientas.hidden = true; elegida?.classList.remove('editar__elegida'); elegida = null; };
     const entrar = () => {
       editando = true;
-      cambios = { textos: { ...(guardado.textos || {}) }, fotos: { ...(guardado.fotos || {}) }, tamanos: { ...(guardado.tamanos || {}) }, tierras: { ...(guardado.tierras || {}) } };
+      cambios = copiaDeCambios(guardado);
       raiz.classList.add('editando');
       textos().forEach((el) => { el.contentEditable = 'true'; });
       abrir.hidden = true; barra.hidden = false;
@@ -1286,7 +1331,7 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     bDescartar.addEventListener('click', () => {
       aplicar(guardado);
       textos().forEach((el) => { if (!(guardado.textos || {})[el.dataset.ed] && el.dataset.htmlOriginal) el.innerHTML = el.dataset.htmlOriginal; });
-      cambios = { textos: { ...(guardado.textos || {}) }, fotos: { ...(guardado.fotos || {}) }, tamanos: { ...(guardado.tamanos || {}) }, tierras: { ...(guardado.tierras || {}) } };
+      cambios = copiaDeCambios(guardado);
       marcar(false); decir('Se descartaron los cambios.');
     });
     bGuardar.addEventListener('click', async () => {
@@ -1381,7 +1426,7 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
         b.cy = arrastre.cy + (e.clientY - arrastre.y) / arrastre.r.height;
         dibujar();
       });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => eFoto.addEventListener(t, () => { arrastre = null; }));
+      alSoltar(eFoto, () => { arrastre = null; });
       eTam.addEventListener('input', () => { b.pct = Number(eTam.value); dibujar(); });
       eZona.addEventListener('keydown', (e) => {
         const paso = e.shiftKey ? .05 : .01;
@@ -1403,8 +1448,8 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
         if (eImg.complete && eImg.naturalWidth) listo();
         editor.showModal();
       };
+      cerrable(editor);
       editor.addEventListener('click', (e) => {
-        if (e.target === editor) { editor.close(); return; }
         const accion = e.target.closest('[data-tierra-accion]')?.dataset.tierraAccion;
         if (!accion || !actual) return;
         if (accion === 'cancelar') editor.close();
@@ -1431,14 +1476,12 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
         if (!archivo || !b) return;
         decirEd('Subiendo la foto…');
         try {
-          const listo = await achicarArchivo(archivo);
-          const tipo = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(listo.type) ? listo.type : 'image/jpeg';
-          const res = await archivos.upload(listo, { type: tipo });
+          const res = await subirFoto(archivos, archivo);
           b.foto = res.url; b.archivo = res.id; b.cx = .5; b.cy = .5; b.pct = 30;
           eImg.onload = () => { dibujar(); tomarColor(); decirEd('Foto nueva. Ubicá el círculo y tocá “Aplicar”.'); };
           eImg.src = res.url;
         } catch (err) {
-          decirEd(MENSAJES[err?.code] || 'No se pudo subir la foto. Probá de nuevo.');
+          decirEd(errorDeSubida(err));
         }
       });
     }
@@ -1481,39 +1524,18 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
       if (v === 1) delete cambios.tamanos[img.dataset.edImg]; else cambios.tamanos[img.dataset.edImg] = v;
       marcar(true); requestAnimationFrame(ubicar);
     };
-    // Las fotos grandes se achican antes de subirlas (máximo 1800 px de lado)
-    const achicarArchivo = async (archivo) => {
-      try {
-        const bmp = await createImageBitmap(archivo);
-        const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-        if (k === 1 && archivo.size < 1.5e6) return archivo;
-        const c = document.createElement('canvas');
-        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-        return await new Promise((ok) => c.toBlob((b) => ok(b || archivo), 'image/jpeg', .86));
-      } catch { return archivo; }
-    };
-    const MENSAJES = {
-      too_large: 'La foto pesa demasiado. Probá con una más liviana.',
-      unsupported_type: 'Ese formato no se puede usar. Subí una foto JPG, PNG o WebP.',
-      rate_limited: 'Demasiados intentos seguidos. Esperá un momento y probá de nuevo.',
-      quota_or_state: 'No queda espacio para más fotos en esta página.',
-      upstream_auth: 'Se cerró la sesión. Recargá la página e ingresá de nuevo.',
-    };
     selector.addEventListener('change', async () => {
       const archivo = selector.files?.[0], img = elegida;
       selector.value = '';
       if (!archivo || !img) return;
       decir('Subiendo la foto…');
       try {
-        const listo = await achicarArchivo(archivo);
-        const tipo = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(listo.type) ? listo.type : 'image/jpeg';
-        const res = await archivos.upload(listo, { type: tipo });
+        const res = await subirFoto(archivos, archivo);
         img.src = res.url;
         cambios.fotos[img.dataset.edImg] = { archivo: res.id };
         marcar(true); decir('Foto cambiada. Guardá para que quede.');
       } catch (e) {
-        decir(MENSAJES[e?.code] || 'No se pudo subir la foto. Probá de nuevo.');
+        decir(errorDeSubida(e));
       }
     });
     herramientas.addEventListener('click', (e) => {
