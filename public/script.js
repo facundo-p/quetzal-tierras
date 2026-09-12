@@ -32,7 +32,7 @@ function bordeDePapel(el, s) {
   el.style.clipPath = `polygon(${pts.join(', ')})`;
 }
 
-/* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
+/* ---------- Acuarela: la de las cintas, el sendero, los textos destacados y el taller ---------- */
 // Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
 const PIGMENTOS_VIVOS = {
   rocaRoja: '#D9825B', ocre: '#E0B25A', arcillaVerde: '#9DAA7C', cerroRosado: '#C98E7E',
@@ -71,9 +71,6 @@ function ruido(lado, escala, fino, s) {
   }
   return t;
 }
-// Grumos de las cintas y del sendero (se generan una vez)
-let grumos = null;
-const texturaGrumos = () => (grumos ??= ruido(40, 8, 0, 13));
 
 // Contorno de una pincelada: el eje corrido a cada lado según el ancho en cada punto
 function silueta(eje, ancho) {
@@ -86,31 +83,77 @@ function silueta(eje, ancho) {
   return izq.concat(der.reverse());
 }
 
-// Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
-// Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
+// Receta de acuarela: cómo se revela una pincelada (medidas en px de pantalla).
+// alfa: carga del lavado · suave: cuánto corre el agua · bordeAlfa: pigmento que se junta al secarse (0: sin borde)
+// bordeBlur: ancho de ese borde · bordeSuave: cuánto corre el borde por fuera (si falta, lo mismo que el lavado)
+// asiento: [textura, cuánto pigmento levanta] por cada escala del papel donde se asienta desparejo
+const ACUARELA_DE_CONTORNOS = { alfa: .55, suave: 1.2, bordeAlfa: .4, bordeBlur: 3.5, bordeSuave: 0, asiento: [[ruido(40, 8, 0, 13), .22]] };
+
+// Lienzos de trabajo: la máscara de la pincelada, el lavado (donde queda revelada) y el borde
+const lienzosDeAcuarela = (w, h) => ({ mascara: lienzoNuevo(w, h), lavado: lienzoNuevo(w, h), borde: lienzoNuevo(w, h) });
+const patrones = new WeakMap(); // un mosaico por textura: sirve en cualquier lienzo
+const patronDe = (c, textura) => {
+  if (!patrones.has(textura)) patrones.set(textura, c.createPattern(textura, 'repeat'));
+  return patrones.get(textura);
+};
+const vaciarZona = (c, { x, y, w, h }) => { c.globalCompositeOperation = 'source-over'; c.clearRect(x, y, w, h); };
+const teñir = (c, color, { x, y, w, h }) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(x, y, w, h); };
+// Copia la zona de la máscara, corrida por el agua
+const calcar = (c, { mascara, dpr, zona: { x, y, w, h } }, desenfoque) => {
+  c.filter = desenfoque ? `blur(${desenfoque * dpr}px)` : 'none';
+  c.drawImage(mascara, x, y, w, h, x, y, w, h);
+  c.filter = 'none';
+};
+// 1. Lavado: la pincelada teñida, transparente
+function lavar(p) {
+  const c = p.lavado.getContext('2d');
+  vaciarZona(c, p.zona);
+  calcar(c, p, p.receta.suave);
+  teñir(c, p.tinta(p.receta.alfa, c), p.zona);
+}
+// 2. Borde: el pigmento se junta donde el agua se seca
+function juntarBorde(p) {
+  const c = p.borde.getContext('2d'), cl = p.lavado.getContext('2d'), r = p.receta, { x, y, w, h } = p.zona;
+  vaciarZona(c, p.zona);
+  calcar(c, p, r.bordeSuave ?? r.suave);
+  c.globalCompositeOperation = 'destination-out';
+  calcar(c, p, r.bordeBlur);
+  teñir(c, p.tinta(r.bordeAlfa, c), p.zona);
+  cl.globalCompositeOperation = 'source-over';
+  cl.drawImage(p.borde, x, y, w, h, x, y, w, h);
+}
+// 3. El pigmento se asienta desparejo: cada textura del papel levanta un poco
+function asentar({ lavado, receta, zona: { x, y, w, h } }) {
+  const c = lavado.getContext('2d');
+  c.globalCompositeOperation = 'destination-out';
+  for (const [textura, alfa] of receta.asiento) {
+    c.globalAlpha = alfa;
+    c.fillStyle = patronDe(c, textura);
+    c.fillRect(x, y, w, h);
+  }
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'source-over';
+}
+// Revela como acuarela la pincelada de la máscara, en la zona (px del lienzo): queda en el lavado.
 // tinta(a, ctx) da el color con opacidad a.
+function revelarAcuarela(lienzos, receta, tinta, dpr, zona = { x: 0, y: 0, w: lienzos.lavado.width, h: lienzos.lavado.height }) {
+  const p = { ...lienzos, receta, tinta, dpr, zona };
+  lavar(p);
+  if (receta.bordeAlfa) juntarBorde(p);
+  asentar(p);
+}
+
+// Pincel que pinta contornos como acuarela. Los contornos de una llamada se pintan juntos,
+// de una pasada (no se oscurecen donde se tocan).
 function pincel(PW, PH, dpr) {
-  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
-  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
-  const patron = cl.createPattern(texturaGrumos(), 'repeat');
-  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
+  const lienzos = lienzosDeAcuarela(PW, PH), cm = lienzos.mascara.getContext('2d');
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
   return (contornos, tinta, destino) => {
     cm.clearRect(0, 0, PW, PH);
     cm.fillStyle = '#000';
     contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
-    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
-    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
-    teñir(cl, tinta, .55);
-    // Borde: el pigmento se junta al secarse
-    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
-    cb.drawImage(mascara, 0, 0);
-    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
-    teñir(cb, tinta, .4);
-    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
-    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
-    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
-    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+    revelarAcuarela(lienzos, ACUARELA_DE_CONTORNOS, tinta, dpr);
+    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lienzos.lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
   };
 }
 
@@ -461,30 +504,29 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
 }
 
 /* ---------- Taller: pintar con las tierras ----------
-   Cada pincelada se arma entera en una máscara y se "revela" como acuarela:
-   lavado transparente + borde donde se junta el pigmento + cómo se asienta en el papel.
+   Cada pincelada se arma entera en una máscara y se revela como acuarela, con la receta del pincel elegido.
    Las pinceladas se superponen como veladuras (multiplicar). */
 {
   const lienzo = document.querySelector('.papel__lienzo');
   if (lienzo && pastillas.length) {
     bordeDePapel(lienzo.parentElement, 21);
     const ctx = lienzo.getContext('2d');
-    const fija = lienzoNuevo(), mascara = lienzoNuevo(), lavado = lienzoNuevo(), borde = lienzoNuevo();
-    const cFija = fija.getContext('2d'), cMasc = mascara.getContext('2d'), cLav = lavado.getContext('2d'), cBorde = borde.getContext('2d');
+    const fija = lienzoNuevo(), trabajo = lienzosDeAcuarela(), { mascara, lavado, borde } = trabajo;
+    const cFija = fija.getContext('2d'), cMasc = mascara.getContext('2d');
     const nombreColor = document.querySelector('.papel__color span');
     const botonesPincel = [...document.querySelectorAll('[data-pincel]')];
 
+    // Texturas del papel, de escala grande, media y fina (se generan una vez)
+    const texturas = { grumos: ruido(16, 24, 0, 3), textura: ruido(64, 6, .45, 5), grano: ruido(160, 1, 0, 9) };
     // forma: cómo toca el papel · irregular: cuánto varía el ancho · satelites: gotas que se abren al costado
-    // alfa: carga de pigmento · borde*: pigmento que se junta al secarse · suave: cuánto corre el agua
-    // grumos / textura / grano: cómo se asienta el pigmento en el papel (escala grande, media y fina)
+    // El resto es la receta de acuarela del pincel (como ACUARELA_DE_CONTORNOS)
     const PINCELES = {
-      aguada: { forma: 'redonda', irregular: .08, satelites: 0, alfa: .38, bordeAlfa: .42, bordeBlur: 2.5, suave: .8, grumos: .18, textura: .22, grano: 0 },
-      humedo: { forma: 'mancha', irregular: .3, satelites: .15, alfa: .36, bordeAlfa: .32, bordeBlur: 9, suave: 3, grumos: .34, textura: .12, grano: 0 },
-      seco: { forma: 'cerdas', irregular: 0, satelites: 0, alfa: .66, bordeAlfa: 0, bordeBlur: 0, suave: 0, grumos: 0, textura: .15, grano: .62 },
+      aguada: { forma: 'redonda', irregular: .08, satelites: 0, alfa: .38, bordeAlfa: .42, bordeBlur: 2.5, suave: .8, asiento: [[texturas.grumos, .18], [texturas.textura, .22]] },
+      humedo: { forma: 'mancha', irregular: .3, satelites: .15, alfa: .36, bordeAlfa: .32, bordeBlur: 9, suave: 3, asiento: [[texturas.grumos, .34], [texturas.textura, .12]] },
+      seco: { forma: 'cerdas', irregular: 0, satelites: 0, alfa: .66, bordeAlfa: 0, bordeBlur: 0, suave: 0, asiento: [[texturas.textura, .15], [texturas.grano, .62]] },
     };
     let color = colorDe(pastillas[0]), pincel = PINCELES.aguada, factorGrosor = 1;
     let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0, estela = null;
-    const patrones = {};
     // Las muestras de pinceles y grosores se repintan al cambiar el color, el pincel o el tamaño (una vez por cuadro)
     let muestrasPendientes = false, muestrasDiferidas = false;
     const pedirMuestras = () => {
@@ -510,9 +552,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     botonesPincel.forEach((b) => b.addEventListener('click', () => elegirPincel(b)));
     if (botonesPincel.length) elegirPincel(botonesPincel.find((b) => b.getAttribute('aria-pressed') === 'true') || botonesPincel[0]);
 
-    // Texturas del papel (se generan una vez)
-    const texturas = { grumos: ruido(16, 24, 0, 3), textura: ruido(64, 6, .45, 5), grano: ruido(160, 1, 0, 9) };
-
     const vaciar = (c) => {
       const k = c.getContext('2d');
       k.save(); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, c.width, c.height); k.restore();
@@ -532,7 +571,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       cFija.drawImage(anterior, 0, 0, W, H);
       ctx.drawImage(fija, 0, 0);
       cMasc.setTransform(dpr, 0, 0, dpr, 0, 0);
-      for (const k in texturas) patrones[k] = cLav.createPattern(texturas[k], 'repeat');
       pedirMuestras();
     };
     new ResizeObserver(medir).observe(lienzo);
@@ -611,49 +649,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const h = Math.min(lienzo.height, Math.ceil(caja.y1 * dpr) + m) - y;
       return { x, y, w, h };
     };
-    // 1. Lavado: la pincelada teñida con el pigmento (en modo húmedo, con el borde corrido)
-    const lavar = ({ x, y, w, h }) => {
-      cLav.globalCompositeOperation = 'source-over';
-      cLav.clearRect(x, y, w, h);
-      cLav.filter = pincel.suave ? `blur(${pincel.suave * dpr}px)` : 'none';
-      cLav.drawImage(mascara, x, y, w, h, x, y, w, h);
-      cLav.filter = 'none';
-      cLav.globalCompositeOperation = 'source-in';
-      cLav.fillStyle = rgba(color, pincel.alfa);
-      cLav.fillRect(x, y, w, h);
-    };
-    // 2. Borde: el pigmento se junta donde el agua se seca
-    const juntarBorde = ({ x, y, w, h }) => {
-      if (!pincel.bordeAlfa) return;
-      cBorde.globalCompositeOperation = 'source-over';
-      cBorde.clearRect(x, y, w, h);
-      cBorde.filter = pincel.suave ? `blur(${pincel.suave * dpr}px)` : 'none';
-      cBorde.drawImage(mascara, x, y, w, h, x, y, w, h);
-      cBorde.globalCompositeOperation = 'destination-out';
-      cBorde.filter = `blur(${pincel.bordeBlur * dpr}px)`;
-      cBorde.drawImage(mascara, x, y, w, h, x, y, w, h);
-      cBorde.filter = 'none';
-      cBorde.globalCompositeOperation = 'source-in';
-      cBorde.fillStyle = rgba(color, pincel.bordeAlfa);
-      cBorde.fillRect(x, y, w, h);
-      cLav.globalCompositeOperation = 'source-over';
-      cLav.drawImage(borde, x, y, w, h, x, y, w, h);
-    };
-    // 3. El pigmento se asienta desparejo: grumos, textura y grano del papel
-    const asentar = ({ x, y, w, h }) => {
-      cLav.globalCompositeOperation = 'destination-out';
-      for (const k of ['grumos', 'textura', 'grano']) {
-        if (!pincel[k]) continue;
-        cLav.globalAlpha = pincel[k];
-        cLav.fillStyle = patrones[k];
-        cLav.fillRect(x, y, w, h);
-      }
-      cLav.globalAlpha = 1;
-      cLav.globalCompositeOperation = 'source-over';
-    };
     // La pincelada en curso, revelada como acuarela en el lienzo del lavado
-    const revelar = (zona) => { lavar(zona); juntarBorde(zona); asentar(zona); };
-    // 4. En pantalla: lo ya pintado y encima la pincelada en curso, como veladura
+    const revelar = (zona) => revelarAcuarela(trabajo, pincel, (a) => rgba(color, a), dpr, zona);
+    // En pantalla: lo ya pintado y encima la pincelada en curso, como veladura
     const mostrar = ({ x, y, w, h }) => {
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(x, y, w, h);
