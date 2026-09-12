@@ -1,21 +1,18 @@
 // Huellas de píxeles de las acuarelas: comprueba que un cambio en el código no cambia lo que se ve.
 // Uso: node herramientas/huellas.mjs [ref]   (la ref de git contra la que se compara; por defecto, staging)
-// Con el sitio levantado en 8020, pinta con el script.js de <ref> y con el de public/ y compara al píxel
+// Con el sitio levantado en 8020, pinta con la versión de <ref> (html, css y js) y con la de public/, y compara al píxel
 // las cintas, el sendero, los textos destacados, las muestras de pinceles y pinceladas en el papel del taller.
 // Deja los PNG en huellas/antes y huellas/despues. Sale con código 1 si algo cambió.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { abrirChrome, esperar } from './chrome.mjs';
+import { PANTALLAS, SITIO, abrirChrome, esperar } from './chrome.mjs';
 
 const PUERTO = 9352;
-const SITIO = 'http://127.0.0.1:8020/';
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const SALIDA = join(RAIZ, 'huellas');
-const PANTALLA = { width: 1280, height: 900, mobile: false };
 const DENSIDADES = [1, 2]; // la de la pantalla cambia el desenfoque y el tamaño de los lienzos
-const CARGA = 3500; // ms hasta que la página termina de pintar
 const REPINTADO = 300; // ms hasta que se repintan las muestras
 const PASO = 30; // ms entre movimientos del puntero: más rápido, Chrome los junta y la pincelada cambia
 const PUNTOS = 36; // movimientos por pincelada
@@ -51,18 +48,33 @@ const INYECTADO = `(() => {
 })();`;
 
 const [ref = 'staging'] = process.argv.slice(2);
-const SCRIPTS = {
-  antes: execFileSync('git', ['show', `${ref}:public/script.js`], { cwd: RAIZ }).toString('base64'),
-  despues: readFileSync(join(RAIZ, 'public/script.js')).toString('base64'),
-};
 const resultados = { antes: {}, despues: {} };
 let chrome, actual; // actual: { lado, densidad } que se está midiendo
 
-// La página recibe el script.js del lado que se mide; el resto sale del sitio
+// Cada lado es una versión completa del sitio: html, css y js de <ref> (antes) o de public/ (despues).
+// Las imágenes salen del sitio levantado.
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const archivos = new Map();
+function archivoDe(lado, ruta) {
+  const clave = `${lado}:${ruta}`;
+  if (!archivos.has(clave)) {
+    try {
+      archivos.set(clave, lado === 'antes'
+        ? execFileSync('git', ['show', `${ref}:public/${ruta}`], { cwd: RAIZ, stdio: ['ignore', 'pipe', 'ignore'] })
+        : readFileSync(join(RAIZ, 'public', ruta)));
+    } catch { archivos.set(clave, null); }
+  }
+  return archivos.get(clave);
+}
 function servir({ requestId, request }) {
-  if (new URL(request.url).pathname !== '/script.js') return chrome.cdp('Fetch.continueRequest', { requestId });
-  const encabezados = [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }];
-  chrome.cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: encabezados, body: SCRIPTS[actual.lado] });
+  const { pathname } = new URL(request.url);
+  const ruta = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1));
+  const tipo = TIPOS[extname(ruta)];
+  if (!tipo) return chrome.cdp('Fetch.continueRequest', { requestId });
+  const cuerpo = archivoDe(actual.lado, ruta);
+  if (!cuerpo) return chrome.cdp('Fetch.fulfillRequest', { requestId, responseCode: 404, responseHeaders: [], body: '' });
+  const encabezados = [{ name: 'Content-Type', value: tipo }, { name: 'Cache-Control', value: 'no-store' }];
+  chrome.cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: encabezados, body: cuerpo.toString('base64') });
 }
 
 async function guardar(clave, lienzo) {
@@ -122,10 +134,7 @@ async function medir(lado) {
   mkdirSync(join(SALIDA, lado), { recursive: true });
   for (const densidad of DENSIDADES) {
     actual = { lado, densidad };
-    await chrome.cdp('Emulation.setDeviceMetricsOverride', { ...PANTALLA, deviceScaleFactor: densidad });
-    await chrome.cdp('Page.navigate', { url: SITIO });
-    await esperar(CARGA);
-    await chrome.evaluar('document.fonts.ready.then(() => 1)');
+    await chrome.cargar(SITIO, PANTALLAS.escritorio, densidad);
     await sitio();
     await chrome.evaluar(`document.querySelector('.papel__lienzo').scrollIntoView({ block: 'center', behavior: 'instant' })`);
     await esperar(REPINTADO);
@@ -153,9 +162,7 @@ try { await fetch(SITIO); } catch {
 rmSync(SALIDA, { recursive: true, force: true });
 chrome = await abrirChrome(PUERTO, (m) => { if (m.method === 'Fetch.requestPaused') servir(m.params); });
 try {
-  await chrome.cdp('Runtime.enable');
-  await chrome.cdp('Page.enable');
-  await chrome.cdp('Fetch.enable', { patterns: [{ urlPattern: '*script.js*', requestStage: 'Request' }] });
+  await chrome.cdp('Fetch.enable', { patterns: [{ urlPattern: `${SITIO}*`, requestStage: 'Request' }] });
   await chrome.cdp('Page.addScriptToEvaluateOnNewDocument', { source: INYECTADO });
   for (const lado of ['antes', 'despues']) await medir(lado);
 } finally {

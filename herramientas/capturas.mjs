@@ -4,19 +4,15 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { abrirChrome, esperar } from './chrome.mjs';
+import { PANTALLAS, SITIO, abrirChrome, esperar } from './chrome.mjs';
 
 const PUERTO = 9351;
-const PANTALLAS = {
-  escritorio: { width: 1280, height: 900, mobile: false },
-  celular: { width: 390, height: 844, mobile: true },
-};
 const SECCIONES = ['.portada', '#naturaleza', '#ancestralidad', '#esencia', '#creacion', '.origen-tierras', '#taller', '#arte', '#contacto'];
 const SALIDA = fileURLToPath(new URL('../capturas/', import.meta.url));
 
-const [url = 'http://localhost:8020', ...elegidas] = process.argv.slice(2);
+const [url = SITIO, ...elegidas] = process.argv.slice(2);
 const secciones = elegidas.length ? elegidas : SECCIONES;
-const { cdp, evaluar, errores, cerrar } = await abrirChrome(PUERTO);
+const { cdp, evaluar, cargar, errores, cerrar } = await abrirChrome(PUERTO);
 
 async function capturar(pantalla, i, selector) {
   const esta = await evaluar(`(() => {
@@ -35,13 +31,8 @@ let desborde = null;
 try {
   rmSync(SALIDA, { recursive: true, force: true });
   mkdirSync(SALIDA, { recursive: true });
-  await cdp('Runtime.enable');
-  await cdp('Page.enable');
   for (const [pantalla, medidas] of Object.entries(PANTALLAS)) {
-    await cdp('Emulation.setDeviceMetricsOverride', { ...medidas, deviceScaleFactor: 1 });
-    await cdp('Page.navigate', { url });
-    await esperar(3500);
-    await evaluar('document.fonts.ready.then(() => 1)');
+    await cargar(url, medidas);
     if (medidas.mobile) {
       // Se compara con el ancho emulado: si algo desborda, innerWidth crece con la página
       const contenido = await evaluar('document.documentElement.scrollWidth');

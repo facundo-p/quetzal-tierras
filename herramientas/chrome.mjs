@@ -5,6 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CARGA = 3500; // ms hasta que la página termina de pintar
+export const SITIO = 'http://127.0.0.1:8020/';
+export const PANTALLAS = {
+  escritorio: { width: 1280, height: 900, mobile: false },
+  celular: { width: 390, height: 844, mobile: true },
+};
 export const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 async function urlDeDepuracion(puerto) {
@@ -43,11 +49,20 @@ export async function abrirChrome(puerto, alEvento = () => {}) {
   await new Promise((ok) => ws.addEventListener('open', ok));
   const errores = [];
   const cdp = canal(ws, (m) => { const error = errorDe(m); if (error) errores.push(error); alEvento(m); });
+  await cdp('Runtime.enable');
+  await cdp('Page.enable');
   const evaluar = async (expr) => {
     const { result } = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
     if (result?.exceptionDetails) throw new Error(`${expr.slice(0, 80)}… → ${result.exceptionDetails.exception?.description}`);
     return result?.result?.value;
   };
+  // Emula la pantalla, abre la url y espera a que la página termine de pintar, con sus fuentes
+  const cargar = async (url, pantalla, densidad = 1) => {
+    await cdp('Emulation.setDeviceMetricsOverride', { ...pantalla, deviceScaleFactor: densidad });
+    await cdp('Page.navigate', { url });
+    await esperar(CARGA);
+    await evaluar('document.fonts.ready.then(() => 1)');
+  };
   const cerrar = async () => { ws.close(); proceso.kill(); await esperar(500); rmSync(perfil, { recursive: true, force: true }); };
-  return { cdp, evaluar, errores, cerrar };
+  return { cdp, evaluar, cargar, errores, cerrar };
 }
