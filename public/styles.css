@@ -356,7 +356,7 @@ a { color: inherit; }
 
 /* ---------- Creación: bitácora ---------- */
 .bitacora {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 14rem)); justify-content: center;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 13rem)); justify-content: center; align-items: start;
   gap: 2.5rem clamp(1.25rem, 4vw, 3rem); margin: 0 0 clamp(4rem, 8vw, 6rem);
 }
 .pegada {
@@ -368,6 +368,8 @@ a { color: inherit; }
 }
 .bitacora .pegada:nth-child(2) { transform: rotate(3deg); margin-top: 3rem; }
 .bitacora .pegada:nth-child(3) { transform: rotate(-1deg); margin-top: 1rem; }
+.bitacora .pegada:nth-child(4) { transform: rotate(2deg); margin-top: 2.5rem; }
+.pegada--apaisada img { aspect-ratio: 4 / 3; } /* fotos horizontales: sin recortarlas de más */
 .pegada img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 
 .estrato--creacion { overflow-x: clip; }
@@ -632,6 +634,7 @@ a { color: inherit; }
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: minmax(0, 1fr); }
+  .bitacora { grid-template-columns: repeat(2, minmax(0, 14rem)); } /* 2 × 2 */
   .hornacina { max-width: 22rem; }
   .decantar__escena { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .frasco { max-width: 13rem; }
@@ -673,8 +676,7 @@ a { color: inherit; }
   /* Apenas toca la banda de abajo, para no tapar "Bitácora de tierra" (alto = ancho × 4/5) */
   .canto--portada { --ancho: 17rem; left: auto; right: 1.25rem; top: calc(62svh - var(--ancho) * .8); bottom: auto; }
 
-  .bitacora { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1rem; }
-  .bitacora .pegada:nth-child(3) { grid-column: 1 / -1; width: 62%; justify-self: center; }
+  .bitacora { gap: 2rem 1rem; }
   .caja { grid-template-columns: repeat(5, 1fr); gap: .8rem .5rem; padding: 1rem .8rem; }
   .pastilla__nombre { font-size: .625rem; }
   .cuadro { width: 44% !important; margin-top: 0 !important; padding: 8px; border-width: 6px; }
