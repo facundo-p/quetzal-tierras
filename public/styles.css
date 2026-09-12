@@ -293,6 +293,7 @@ a { color: inherit; }
 .memoria:hover img, .memoria:focus-visible img, .memoria.revelada img { filter: none; }
 
 .hornacina img {
+  object-position: 50% 30%; /* la foto es más alta que el marco: se ven los dedos y las pinceladas de tierra */
   width: 100%; aspect-ratio: 3 / 4; object-fit: cover;
   border-radius: 50% 50% 4px 4px / 32% 32% 4px 4px;
 }
