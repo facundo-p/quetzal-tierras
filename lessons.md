@@ -10,6 +10,7 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
   - Simular un celular exige `Emulation.setDeviceMetricsOverride`, porque la ventana tiene ancho mínimo.
   - Con emulación de celular, si algo desborda, `innerWidth` crece con la página: el desborde se mide contra el ancho emulado.
 - **Comparar acuarelas al píxel a mano falla:** los textos destacados salen distintos según cuándo cargan las fuentes (`pintarZona` conserva la primera pintura) y el taller usa `Math.random`. `herramientas/huellas.mjs` ya resuelve las dos cosas.
+- **El gesso del mapa cambia de huella entre cargas:** Chrome lo pinta por GPU o por CPU según el momento, y suavizan distinto. Para compararlo al píxel, forzar `willReadFrequently` en los dos lados.
 
 ## CSS
 
