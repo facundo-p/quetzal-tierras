@@ -369,7 +369,7 @@ a { color: inherit; }
 .bitacora .pegada:nth-child(2) { transform: rotate(3deg); margin-top: 3rem; }
 .bitacora .pegada:nth-child(3) { transform: rotate(-1deg); margin-top: 1rem; }
 .bitacora .pegada:nth-child(4) { transform: rotate(2deg); margin-top: 2.5rem; }
-.pegada--apaisada img { aspect-ratio: 4 / 3; } /* fotos horizontales: sin recortarlas de más */
+.pegada.pegada--apaisada img { aspect-ratio: 4 / 3; } /* fotos horizontales: sin recortarlas de más */
 .pegada img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
 
 .estrato--creacion { overflow-x: clip; }
