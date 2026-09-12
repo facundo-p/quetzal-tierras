@@ -635,7 +635,7 @@ a { color: inherit; }
 @media (max-width: 900px) {
   .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: minmax(0, 1fr); }
   .bitacora { grid-template-columns: repeat(2, minmax(0, 14rem)); } /* 2 × 2 */
-  .hornacina { max-width: 22rem; }
+  .hornacina { width: 100%; max-width: 22rem; margin-inline: auto; }
   .decantar__escena { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .frasco { max-width: 13rem; }
   .sendero { grid-template-columns: repeat(6, 1fr); gap: 1rem; }
@@ -905,6 +905,10 @@ a { color: inherit; }
   .kit { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .kit__foto { max-width: 15rem; }
   .taller__cabeza .pegada { max-width: 13rem; }
+  /* Imágenes sueltas centradas en la columna */
+  .taller__cabeza .pegada, .kit__foto, .canto--contacto, .frasco { justify-self: center; }
+  .kit__foto, .canto--contacto { width: 100%; } /* centradas, sin ancho propio se achicarían a nada */
+  .pinceles { margin-top: 1rem; }
   .despliegue--obras > summary { font-size: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1035,6 +1039,7 @@ a { color: inherit; }
 .boton--claro { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
 .boton--claro:hover { background: #fff; }
 .papel__aviso { min-height: 1.2em; margin: .75rem 0 0; font-family: var(--fina); font-style: italic; font-size: .9375rem; }
+.papel__aviso:empty { min-height: 0; margin: 0; } /* sin aviso no deja un hueco entre las acciones y los pinceles */
 
 /* ---------- Editor de una tierra (modo edición) ---------- */
 .editor-tierra { width: min(56rem, 94vw); max-width: none; max-height: 92dvh; padding: 0; border: 0; border-radius: 14px; background: #F4F2EE; color: var(--tinta); box-shadow: 0 30px 70px rgba(0, 0, 0, .5); }
