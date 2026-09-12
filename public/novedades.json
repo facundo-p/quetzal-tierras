@@ -2,6 +2,16 @@
   "ultimaPublicada": null,
   "versiones": [
     {
+      "version": "0.4.2",
+      "fecha": "2026-09-11",
+      "novedades": [
+        {
+          "titulo": "Textos retocados",
+          "comoProbar": "En «Pintá con estas tierras», la instrucción del papel y la invitación a los kits quedaron más cortas; la invitación al taller y la frase de Contacto también cambiaron. En el mapa ya no aparece el aviso de ubicaciones de prueba."
+        }
+      ]
+    },
+    {
       "version": "0.4.0",
       "fecha": "2026-09-11",
       "novedades": [
