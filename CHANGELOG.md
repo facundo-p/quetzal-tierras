@@ -2,6 +2,16 @@
 
 Es privado: no se publica en el sitio. Cada tanda que se entrega a staging es una versión.
 
+## [0.4.2] — 2026-09-11
+
+Textos editados por Facu en el modo edición del artifact.
+
+### Cambiado
+- Textos acortados o sin punto final: la instrucción del papel (`t058`), la invitación al taller (`t130`), la del kit (`t132`, que ahora nombra el cuaderno) y la frase de Contacto (`t122`).
+
+### Quitado
+- El aviso "Ubicaciones de prueba" del mapa (`t043`). `script.js` ya contemplaba que faltara.
+
 ## [0.4.1] — 2026-09-11
 
 Las muestras de Esencia vuelven a ir en dos columnas.
