@@ -34,7 +34,10 @@ function bordeDePapel(el, s) {
 
 /* ---------- Acuarela: el pincel de las cintas de la portada y del sendero ---------- */
 // Pigmentos de sus tierras, un poco más vivos (como la acuarela recién puesta)
-const PIGMENTOS_VIVOS = ['#D9825B', '#E0B25A', '#9DAA7C', '#C98E7E', '#7E8C5A', '#B8A27A', '#A8643F'];
+const PIGMENTOS_VIVOS = {
+  rocaRoja: '#D9825B', ocre: '#E0B25A', arcillaVerde: '#9DAA7C', cerroRosado: '#C98E7E',
+  verdeMortero: '#7E8C5A', tierraCuenco: '#B8A27A', tierraSeca: '#A8643F',
+};
 const lienzoNuevo = (w, h) => {
   const c = document.createElement('canvas');
   if (w) { c.width = w; c.height = h; }
@@ -83,7 +86,8 @@ function silueta(eje, ancho) {
   return izq.concat(der.reverse());
 }
 
-// Pincel que pinta un contorno como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
+// Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
 // tinta(a, ctx) da el color con opacidad a.
 function pincel(PW, PH, dpr) {
   const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
@@ -91,9 +95,10 @@ function pincel(PW, PH, dpr) {
   const patron = cl.createPattern(texturaGrumos(), 'repeat');
   const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return (contorno, tinta, destino) => {
+  return (contornos, tinta, destino) => {
     cm.clearRect(0, 0, PW, PH);
-    trazar(cm, contorno); cm.fillStyle = '#000'; cm.fill();
+    cm.fillStyle = '#000';
+    contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
     cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
     cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
     teñir(cl, tinta, .55);
@@ -482,7 +487,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         ayuda: 'Seco: poca agua; las cerdas se cortan y dejan ver el grano del papel.' },
     };
     let color = colorDe(pastillas[0]), pincel = PINCELES.aguada, factorGrosor = 1;
-    let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0;
+    let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0, estela = null;
     const patrones = {};
 
     const elegirColor = (p) => {
@@ -571,6 +576,28 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       ampliar(x, y, r * 2);
     };
 
+    // Al levantar el pincel seco, cada cerda se despega en otro momento y se queda sin pintura:
+    // la punta queda deshilachada en vez de cortada.
+    const levantarCerdas = ({ x, y, ux, uy, r }) => {
+      const nx = -uy, ny = ux, TRAMOS = 6;
+      const junta = (t) => 1 - t * .35; // al despegarse, las cerdas se juntan
+      cMasc.lineCap = 'butt';
+      for (const c of cerdas) {
+        const largo = r * (.3 + Math.random() * 1.7) * (1 - Math.abs(c.o) * .5); // las del centro llegan más lejos
+        for (let i = 0; i < TRAMOS; i++) {
+          const t0 = i / TRAMOS, t1 = (i + 1) / TRAMOS;
+          cMasc.globalAlpha = c.a * (1 - t1);
+          cMasc.lineWidth = c.w * (1 - t0 * .5);
+          cMasc.beginPath();
+          cMasc.moveTo(x + ux * largo * t0 + nx * c.o * r * junta(t0), y + uy * largo * t0 + ny * c.o * r * junta(t0));
+          cMasc.lineTo(x + ux * largo * t1 + nx * c.o * r * junta(t1), y + uy * largo * t1 + ny * c.o * r * junta(t1));
+          cMasc.stroke();
+        }
+      }
+      cMasc.globalAlpha = 1;
+      ampliar(x + ux * r * 2, y + uy * r * 2, r * 2);
+    };
+
     // Revela la pincelada en curso como acuarela y la muestra sobre lo ya pintado
     const render = () => {
       pendiente = false;
@@ -652,6 +679,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       [mascara, lavado, borde].forEach(vaciar);
       caja = null;
       recorrido = 0;
+      estela = null;
       const n = 44;
       cerdas = Array.from({ length: n }, (_, i) => ({ o: -1 + (2 * (i + Math.random() * .8)) / n, w: 1.2 + Math.random() * 2.4, a: .45 + Math.random() * .55 }));
       ultimo = punto(e);
@@ -670,12 +698,14 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const n = Math.max(1, Math.ceil(d / paso));
       for (let i = 1; i <= n; i++) estampar(ultimo.x + (dx * i) / n, ultimo.y + (dy * i) / n, r, dx / n, dy / n);
       ultimo = q;
+      estela = { x: q.x, y: q.y, ux: dx / d, uy: dy / d, r };
       pedir();
     });
     const soltar = () => {
       if (!pintando) return;
       pintando = false;
       ultimo = null;
+      if (pincel.forma === 'cerdas' && estela) levantarCerdas(estela);
       fijar();
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => lienzo.addEventListener(t, soltar));
@@ -912,7 +942,7 @@ function cinta(k, W, H, azar) {
       const dpr = densidad(DENSIDAD_MAX);
       lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
       const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      PIGMENTOS_VIVOS.forEach((color, k) => pintarCinta(cinta(k, r.width, r.height, azar), (a) => rgba(color, a), ctx));
+      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], (a) => rgba(color, a), ctx));
     };
     new ResizeObserver(pintar).observe(lienzo);
   }
@@ -921,7 +951,7 @@ function cinta(k, W, H, azar) {
 /* ---------- Naturaleza: el sendero se pinta a medida que se baja ---------- */
 // Los pigmentos cálidos van cambiando de arriba abajo, como las tierras del viaje.
 // Más cargados que en las cintas: sobre el papel claro, el lavado solo se pierde.
-const PIGMENTOS_SENDERO = [0, 1, 3, 6].map((i) => PIGMENTOS_VIVOS[i]);
+const PIGMENTOS_SENDERO = ['rocaRoja', 'ocre', 'cerroRosado', 'tierraSeca'].map((n) => PIGMENTOS_VIVOS[n]);
 const degradeDePigmentos = (a, ctx) => {
   const g = ctx.createLinearGradient(0, 0, 0, ctx.canvas.height);
   PIGMENTOS_SENDERO.forEach((c, i, todos) => g.addColorStop(i / (todos.length - 1), rgba(c, Math.min(1, a * 1.5))));
@@ -942,8 +972,19 @@ function trazoDelSendero(huella, W, H) {
   let suma = 0;
   const largos = eje.map(([x, y], i) => (suma += i ? Math.hypot(x - eje[i - 1][0], y - eje[i - 1][1]) : 0));
   const completa = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
-  pincel(completa.width, completa.height, dpr)(silueta(eje, (i) => anchos[i]), degradeDePigmentos, completa.getContext('2d'));
+  pincel(completa.width, completa.height, dpr)([silueta(eje, (i) => anchos[i])], degradeDePigmentos, completa.getContext('2d'));
   return { eje, anchos, largos, completa, dpr };
+}
+
+// Punto del eje desde el que se ve cada foto: el más cercano a su centro, un poco antes
+function umbralesDeFotos(cantos, eje, anticipo) {
+  const distancia = (i, cx, cy) => Math.hypot(eje[i][0] - cx, eje[i][1] - cy);
+  return cantos.map((c) => {
+    const cx = c.offsetLeft + c.offsetWidth / 2, cy = c.offsetTop + c.offsetHeight / 2;
+    let cerca = 0;
+    for (let i = 1; i < eje.length; i++) if (distancia(i, cx, cy) < distancia(cerca, cx, cy)) cerca = i;
+    return Math.max(0, cerca - anticipo);
+  });
 }
 
 // Muestra la acuarela hasta el punto k, con la punta redonda del pincel
@@ -967,12 +1008,16 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
   const huella = sendero?.querySelector('.sendero__huella path');
   if (lienzo && huella) {
     const LINEA = .75; // el trazo avanza a medida que el sendero cruza esta altura de la pantalla
-    let trazo = null, mostrado = -1;
+    const ANTICIPO = 25; // puntos del eje: la foto aparece un poco antes de que llegue la punta
+    const cantos = [...sendero.querySelectorAll('.canto')];
+    let trazo = null, umbrales = [], mostrado = -1;
     const avanzar = () => {
       if (!trazo) return;
       const r = sendero.getBoundingClientRect(), fin = trazo.largos.at(-1);
       const p = reducido ? 1 : clamp((innerHeight * LINEA - r.top) / r.height);
       const k = p ? trazo.largos.findIndex((l) => l >= p * fin) : -1;
+      // Una foto también aparece si ya se ve entera, aunque el trazo todavía no haya llegado
+      cantos.forEach((c, i) => c.toggleAttribute('data-visible', k >= umbrales[i] || r.top + c.offsetTop + c.offsetHeight <= innerHeight));
       if (k === mostrado) return;
       mostrado = k;
       mostrarTrazo(lienzo.getContext('2d'), trazo, k);
@@ -980,12 +1025,75 @@ function mostrarTrazo(ctx, { eje, anchos, completa, dpr }, k) {
     new ResizeObserver(() => {
       if (!sendero.clientWidth || !sendero.clientHeight) return;
       trazo = trazoDelSendero(huella, sendero.clientWidth, sendero.clientHeight);
+      umbrales = umbralesDeFotos(cantos, trazo.eje, ANTICIPO);
       lienzo.width = trazo.completa.width; lienzo.height = trazo.completa.height;
       mostrado = -1; avanzar();
     }).observe(sendero);
     sendero.dataset.pincelada = '';
     alScrollear(avanzar);
   }
+}
+
+/* ---------- Textos destacados sobre una zona pintada con acuarela ----------
+   El elemento lleva data-acuarela="<pigmento>" (una clave de PIGMENTOS_VIVOS) y, sobre fondos oscuros,
+   data-acuarela-cargada. La pintura va de fondo,
+   en ::before, así el texto sigue siendo editable y no se guarda el lienzo con él. */
+// Una pincelada horizontal de lado a lado, con las puntas romas y desparejas
+function pinceladaHorizontal(W, alto, y, azar) {
+  const x0 = W * (.005 + azar() * .02), x1 = W * (.975 + azar() * .02), n = 60;
+  const fase = azar() * 6.28, inclinacion = (azar() - .5) * alto * .12;
+  const eje = Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return [x0 + (x1 - x0) * t, y + inclinacion * (t - .5) + Math.sin(t * 5 + fase) * alto * .04];
+  });
+  return silueta(eje, (i) => {
+    const t = i / n;
+    return alto * .72 * Math.min(1, t / .03, (1 - t) / .04) ** .5 * (1 + .1 * Math.sin(t * 13 + fase)) + azar();
+  });
+}
+// Pinceladas encimadas (cada una ocupa 1,44 filas) que cubren la caja del texto, pintadas de una pasada.
+// Arriba y abajo queda un margen de .3 filas para que las puntas no se corten.
+function zonaPintada(W, H, color, s, filas, carga = 1) {
+  const dpr = densidad(DENSIDAD_LIVIANA), lienzo = lienzoNuevo(Math.round(W * dpr), Math.round(H * dpr));
+  const ctx = lienzo.getContext('2d'), pintar = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(s);
+  const alto = H / (filas + .6), margen = alto * .3;
+  const pinceladas = Array.from({ length: filas }, (_, f) => pinceladaHorizontal(W, alto, margen + (f + .5) * alto, azar));
+  pintar(pinceladas, (a) => rgba(color, Math.min(1, a * carga)), ctx);
+  return lienzo;
+}
+{
+  const ALTO_PINCELADA = 48; // px: una pincelada cada línea y media de texto, así ninguna línea queda en una punta
+  const CARGA_FONDO_OSCURO = 1.6; // más pigmento sobre fondos oscuros, para que el texto oscuro se lea
+  const SEMILLA_ZONAS = 30; // cada texto, su propia semilla: las pinceladas no se repiten
+  const CAMBIO_MINIMO = .15; // se repinta si cambian las filas o el ancho más que esto: el lavado se estira bien
+  const destacados = [...document.querySelectorAll('[data-acuarela]')];
+  const pinturas = new WeakMap(); // elemento → { W, filas, url } de la pintura vigente
+  const pintarZona = (el) => {
+    const W = el.offsetWidth, H = el.offsetHeight;
+    if (!W || !H) return;
+    const filas = Math.max(1, Math.round(H / ALTO_PINCELADA)), antes = pinturas.get(el);
+    if (antes && antes.filas === filas && Math.abs(W - antes.W) / antes.W < CAMBIO_MINIMO) return;
+    const color = PIGMENTOS_VIVOS[el.dataset.acuarela];
+    if (!color) console.warn(`data-acuarela: no hay un pigmento llamado "${el.dataset.acuarela}"`);
+    const carga = el.hasAttribute('data-acuarela-cargada') ? CARGA_FONDO_OSCURO : 1;
+    const lienzo = zonaPintada(W, H, color ?? PIGMENTOS_VIVOS.ocre, SEMILLA_ZONAS + destacados.indexOf(el), filas, carga);
+    const pintura = { W, filas, url: antes?.url };
+    pinturas.set(el, pintura);
+    lienzo.toBlob((imagen) => {
+      if (pinturas.get(el) !== pintura) return; // mientras tanto llegó una pintura más nueva
+      pintura.url = URL.createObjectURL(imagen);
+      el.style.setProperty('--acuarela', `url(${pintura.url})`);
+      if (antes?.url) URL.revokeObjectURL(antes.url);
+    });
+  };
+  // Se pinta de izquierda a derecha la primera vez que el texto entra en pantalla
+  const alVerse = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.toggleAttribute('data-pintada', true);
+    alVerse.unobserve(e.target);
+  }), { rootMargin: '0px 0px -15% 0px' });
+  const alCambiar = new ResizeObserver((entradas) => entradas.forEach((e) => pintarZona(e.target)));
+  destacados.forEach((el) => { alCambiar.observe(el); alVerse.observe(el); });
 }
 
 /* ---------- WhatsApp: un solo número para todos los botones ---------- */

@@ -67,10 +67,12 @@ git push -u origin HEAD
 gh pr create --base staging --title "vX.Y.Z: <resumen>" --body "<entrada del changelog>
 
 Closes #N"
-gh pr merge --squash --delete-branch
+gh pr merge <PR> --squash --delete-branch
+gh issue close N --comment "Entregado en vX.Y.Z (#<PR>)."
 ```
 
-- `Closes` va en inglés: en castellano no cierra el issue.
+- `Closes` solo cierra el issue cuando el PR llega a `main`, la rama por defecto. En `staging` se cierra a mano, y el `Closes` queda como referencia.
+- `gh pr merge` va con el número del PR: sin él, el hook no puede ver a qué rama apunta y lo bloquea.
 - Se hace squash para que cada versión quede como un solo commit en `staging`.
 
 ## 6. Cierre

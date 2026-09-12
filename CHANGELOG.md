@@ -2,6 +2,29 @@
 
 Es privado: no se publica en el sitio. Cada tanda que se entrega a staging es una versión.
 
+## [0.3.0] — 2026-09-11
+
+Textos destacados sobre acuarela, invitación al kit de experiencia y retoques de la tanda.
+
+### Agregado
+- `data-acuarela="<pigmento>"`: zona de pinceladas detrás de un texto, pintada de una pasada y revelada al entrar en pantalla. Con `data-acuarela-cargada` lleva más pigmento y texto oscuro, para las secciones oscuras. Hay 9 textos con acuarela, incluida la frase final del manifiesto.
+- Invitación a consultar por los kits de experiencia en "Pintá con estas tierras", con foto (`img/kit-experiencia.jpg`). La invitación del taller y la del kit comparten `.invitacion`.
+- Nivel de textura "Suave" (`1.5`). El fondo de cada nivel queda en una sola propiedad, `--fondo-textura`.
+- Naturaleza: cada foto del sendero aparece cuando el trazo llega a ella (`umbralesDeFotos`).
+- Pincel seco: al soltar, las cerdas se despegan a distinta distancia y se desvanecen (`levantarCerdas`).
+
+### Cambiado
+- Foto recortada de la portada al doble (`--ancho`), reubicada para no pisar el título ni la banda.
+- La textura de las pestañas va en `::after` y sigue a `--fondo-textura`: la actual se funde en cualquier nivel.
+- `pincel()` recibe varios contornos y los pinta juntos.
+- `PIGMENTOS_VIVOS` pasa a tener nombres.
+- Contacto usa el retrato de Ancestralidad y la frase va más grande.
+- Esencia: desde 1180 px, las muestras van a la derecha del texto.
+
+### Corregido
+- En Contacto y en la banda de la cita ninguna pestaña quedaba activa y el borde se veía claro. Ahora cuentan como Arte (`data-estrato`).
+- `/entregar` cierra el issue a mano: `Closes` solo actúa en PR a `main`.
+
 ## [0.2.0] — 2026-09-11
 
 Textos centrados en su búsqueda personal (el proceso técnico queda para el taller) y reglas de trabajo del proyecto.
