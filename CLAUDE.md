@@ -82,7 +82,7 @@ https://claude.ai/code/artifact/c319f9a4-1052-4ee3-849e-732d568775aa
 - **Republicar:**
   1. Copiar `public/index.html` al scratchpad sin doctype, html, head, body, meta ni ícono.
   2. Poner `<title>Nuestro territorio es arte</title>` y `document.documentElement.lang = "es"`.
-  3. Publicar con esa `url`, `root: public` y `files` `styles.css` + `script.js`.
+  3. Publicar con esa `url`, `root: public` y `files` `styles.css` + los `js/*.js` con su ruta (`js/base.js`, …). La primera vez después de partir el script, sumar `"script.js": null` para quitarlo.
   4. Declarar las capabilities `db` (read `interact`, write `admin`), `assets` y `downloads`.
 - **Ediciones:** se guardan en el doc de db `ediciones/sitio`, con esta forma:
 

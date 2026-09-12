@@ -28,7 +28,8 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 
 | Ruta | Contenido |
 |---|---|
-| `public/` | El sitio: `index.html`, `styles.css`, `script.js`, `img/` y `novedades.json`. Es lo único que publica Vercel. |
+| `public/` | El sitio: `index.html`, `styles.css`, `js/`, `img/` y `novedades.json`. Es lo único que publica Vercel. |
+| `public/js/` | Scripts clásicos por tema (`base`, `acuarela`, `tierras`, `taller`, `secciones`, `edicion`). Comparten el ámbito global: cada uno usa lo de los anteriores, en el orden de `index.html`. |
 | `public/img/texturas/` | Texturas de obras de la artista |
 | `CHANGELOG.md` | Cambios de cada versión (privado) |
 | `herramientas/capturas.mjs` | Capturas de escritorio y celular para revisar |
@@ -45,7 +46,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 - **Testigo (pestañas de las secciones):** la pestaña actual crece, toma el color y la textura de la sección y se funde con ella; las demás se atenúan.
 - **Textos sobre acuarela:** `data-acuarela="<pigmento>"` en un texto pinta detrás una zona de pinceladas, que se revela al aparecer. El pigmento es una clave de `PIGMENTOS_VIVOS` (`rocaRoja`, `ocre`, `cerroRosado`…). En secciones oscuras se suma `data-acuarela-cargada`: más pigmento y texto oscuro. Hoy lo tienen nueve textos, de Naturaleza a Contacto (uno en el manifiesto).
 - **Kit de experiencia:** en "Pintá con estas tierras", una invitación a consultar por WhatsApp por los kits, con la foto de un kit de ejemplo.
-- **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `script.js`.
+- **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `js/secciones.js`.
 - **Mapa en el celular:** tocar un punto abre la misma cartilla que en escritorio se ve al costado del mapa.
 - **Ajustes de prueba:** un panel temporal para elegir cuánta textura se ve, si el borde de las pestañas es desgarrado o redondeado y si los textos aparecen resumidos o completos.
 

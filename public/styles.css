@@ -246,9 +246,9 @@ a { color: inherit; }
 .sendero__pincelada { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 .sendero[data-pincelada] .sendero__huella { visibility: hidden; }
 
-/* Texto destacado sobre una zona pintada con acuarela (la pinta script.js en --acuarela) */
+/* Texto destacado sobre una zona pintada con acuarela (la pinta js/secciones.js en --acuarela) */
 [data-acuarela] { --acuarela-aire: 1rem; --acuarela-aire-alto: .45rem; position: relative; isolation: isolate; width: fit-content; padding: var(--acuarela-aire-alto) var(--acuarela-aire); margin-inline: calc(-1 * var(--acuarela-aire)); }
-/* En secciones oscuras la pintura va cargada (script.js) y el texto pasa a oscuro cuando ya está pintada:
+/* En secciones oscuras la pintura va cargada (js/secciones.js) y el texto pasa a oscuro cuando ya está pintada:
    antes, oscuro sobre el fondo oscuro no se leería */
 [data-acuarela-cargada][data-pintada] { color: var(--tinta); transition: color .6s ease .4s; }
 [data-acuarela]::before {
@@ -766,7 +766,7 @@ a { color: inherit; }
 /* Selector de pinceles */
 .pinceles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; margin-top: 1.5rem; }
 .pinceles__titulo { margin-right: .35rem; align-self: center; font-family: var(--fina); font-style: italic; font-size: 1.0625rem; }
-/* Cada opción: su nombre y, abajo, una muestra de papel con la pincelada (la pinta script.js) */
+/* Cada opción: su nombre y, abajo, una muestra de papel con la pincelada (la pinta js/taller.js) */
 .muestra-pincel { --separacion: .35rem; --muestra-ancho: clamp(5.75rem, 25vw, 8rem); --muestra-alto: 3.25rem; }
 .grosores .muestra-pincel { --muestra-ancho: clamp(4.25rem, 18vw, 5.25rem); }
 /* La elegida se levanta; las demás quedan un poco más chicas (el papel siempre claro, para ver el trazo) */

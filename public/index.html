@@ -14,7 +14,13 @@
   <!-- Tipografías de sus Canva: Fahkwang y Poppins. Migra (títulos) es paga: mientras tanto, Gloock + Playfair itálica. -->
   <link href="https://fonts.googleapis.com/css2?family=Fahkwang:ital,wght@0,200;0,300;1,200;1,300&family=Gloock&family=Playfair+Display:ital,wght@1,800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Sacramento&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script src="script.js" defer></script>
+  <!-- Scripts clásicos: comparten el ámbito global y cada uno usa lo de los anteriores, así que el orden importa -->
+  <script src="js/base.js" defer></script>
+  <script src="js/acuarela.js" defer></script>
+  <script src="js/tierras.js" defer></script>
+  <script src="js/taller.js" defer></script>
+  <script src="js/secciones.js" defer></script>
+  <script src="js/edicion.js" defer></script>
 </head>
 <body>
   <!-- Opciones en prueba (panel "Ajustes de prueba"): se aplican antes de pintar para que no parpadee -->
