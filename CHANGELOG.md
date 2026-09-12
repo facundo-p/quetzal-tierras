@@ -2,6 +2,13 @@
 
 Es privado: no se publica en el sitio. Cada tanda que se entrega a staging es una versión.
 
+## [0.4.1] — 2026-09-11
+
+Las muestras de Esencia vuelven a ir en dos columnas.
+
+### Corregido
+- Esencia, desde 1180 px: con flex, las muestras se apilaban en una sola columna a ciertos anchos. Ahora son un grid fijo de dos columnas, con la derecha más baja para desfasar los círculos.
+
 ## [0.4.0] — 2026-09-11
 
 Taller rediseñado (muestras de pincel y grosor, botones en cantos), fotos nuevas y retoques de celular.
