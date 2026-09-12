@@ -15,7 +15,8 @@
   --verde-claro: #B4B893;
   --arcilla: #8B472E;
   --humus: #271A13;
-  --edicion: var(--edicion); /* marcas del modo edición */
+  --blanco: #fff;
+  --edicion: #8FA35A; /* marcas del modo edición */
   --fondo-textura: 0; /* intensidad de la textura de fondo: la sube cada nivel de "Texturas de las obras" */
   --humus-seco: #46362F; /* el humus secado al sol: fondo de Arte y Contacto, más claro y apagado */
   --hueso: #EEE8DE;
@@ -39,6 +40,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; } /* gana aunque la clase del elemento ponga display */
 
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -509,6 +511,8 @@ a { color: inherit; }
   transition: background .2s ease;
 }
 .boton:hover { background: color-mix(in srgb, var(--hueso) 12%, transparent); }
+.boton--claro { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
+.boton--claro:hover { background: var(--blanco); }
 .boton--icono { display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; }
 .boton--icono .icono { width: 1.3rem; height: 1.3rem; }
 
@@ -601,12 +605,12 @@ a { color: inherit; }
 .contacto__frase { font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.4; }
 .contacto__links { list-style: none; padding: 0; margin: 2rem 0 3rem; display: flex; flex-wrap: wrap; gap: 1.25rem 2.25rem; }
 /* Botón de ícono en un canto rodado, con el nombre abajo (Contacto y el papel del taller) */
-.boton-canto {
-  --tam: 4rem;
-  display: grid; justify-items: center; gap: .6rem; padding: 0;
+.boton-canto, .muestra-pincel {
+  display: grid; justify-items: center; gap: var(--separacion, .6rem); padding: 0;
   border: 0; background: none; color: inherit; text-decoration: none; cursor: pointer;
   font-family: var(--fina); font-style: italic; font-size: 1rem;
 }
+.boton-canto { --tam: 4rem; }
 .boton-canto .icono {
   width: var(--tam); height: var(--tam); padding: calc(var(--tam) * .26);
   border: 1px solid color-mix(in srgb, var(--hueso) 50%, transparent);
@@ -618,9 +622,9 @@ a { color: inherit; }
 .contacto__links li:nth-child(3) .icono, .papel__botones .boton-canto:nth-child(3) .icono { border-radius: 52% 48% 40% 60% / 48% 58% 42% 52%; }
 .papel__botones .boton-canto:nth-child(4) .icono { border-radius: 47% 53% 58% 42% / 52% 44% 56% 48%; }
 .boton-canto:hover .icono, .boton-canto:focus-visible .icono, .boton-canto--principal .icono { background: var(--hueso); color: var(--suelo); }
-.boton-canto--principal:hover .icono, .boton-canto--principal:focus-visible .icono { background: #fff; }
-.boton-canto:disabled { opacity: .4; cursor: default; }
-.boton-canto:disabled .icono { background: none; color: inherit; }
+.boton-canto--principal:hover .icono, .boton-canto--principal:focus-visible .icono { background: var(--blanco); }
+.boton-canto[aria-disabled="true"] { opacity: .4; cursor: default; }
+.boton-canto[aria-disabled="true"] .icono { background: none; color: inherit; }
 .pie { font-family: var(--fina); font-size: .9375rem; font-style: italic; opacity: .7; margin: 0; }
 
 /* ---------- Movimiento reducido ---------- */
@@ -634,7 +638,7 @@ a { color: inherit; }
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .dos-columnas, .dos-columnas--invertidas, .origen-tierras, .taller { grid-template-columns: minmax(0, 1fr); }
-  .bitacora { grid-template-columns: repeat(2, minmax(0, 14rem)); } /* 2 × 2 */
+  .bitacora { grid-template-columns: repeat(2, minmax(0, 14rem)); } /* dos por fila: cuatro no entran */
   .hornacina { width: 100%; max-width: 22rem; margin-inline: auto; }
   .decantar__escena { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .frasco { max-width: 13rem; }
@@ -734,13 +738,10 @@ a { color: inherit; }
 .pinceles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; margin-top: 1.5rem; }
 .pinceles__titulo { margin-right: .35rem; align-self: center; font-family: var(--fina); font-style: italic; font-size: 1.0625rem; }
 /* Cada opción: su nombre y, abajo, una muestra de papel con la pincelada (la pinta script.js) */
-.muestra-pincel {
-  display: grid; justify-items: center; gap: .35rem; padding: 0;
-  border: 0; background: none; color: inherit; cursor: pointer;
-  font-family: var(--fina); font-style: italic; font-size: 1rem;
-}
+.muestra-pincel { --separacion: .35rem; --muestra-ancho: clamp(5.75rem, 25vw, 8rem); --muestra-alto: 3.25rem; }
+.grosores .muestra-pincel { --muestra-ancho: clamp(4.25rem, 18vw, 5.25rem); }
 /* La elegida se levanta; las demás quedan un poco más chicas (el papel siempre claro, para ver el trazo) */
-.muestra-pincel__nombre { opacity: .6; transition: opacity .25s; }
+.muestra-pincel__nombre { opacity: .8; transition: opacity .25s; } /* .8 mantiene el contraste AA */
 .muestra-pincel[aria-pressed="true"] .muestra-pincel__nombre { opacity: 1; font-weight: 600; }
 .muestra-pincel__papel {
   display: block; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .3));
@@ -748,8 +749,7 @@ a { color: inherit; }
 }
 .muestra-pincel:hover .muestra-pincel__papel { transform: rotate(-1.5deg) scale(.94); }
 .muestra-pincel[aria-pressed="true"] .muestra-pincel__papel { transform: rotate(-1.5deg) translateY(-3px); filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .45)); }
-.muestra-pincel__trazo { display: block; width: clamp(5.75rem, 25vw, 8rem); height: 3.25rem; }
-.grosores .muestra-pincel__trazo { width: clamp(4.25rem, 18vw, 5.25rem); }
+.muestra-pincel__trazo { display: block; width: var(--muestra-ancho); height: var(--muestra-alto); }
 @media (prefers-reduced-motion: reduce) { .muestra-pincel, .muestra-pincel__papel { transition: none; } }
 
 @media (max-width: 900px) {
@@ -763,8 +763,6 @@ a { color: inherit; }
 /* ---------- Mostrar / ocultar textos (métodos a probar) ---------- */
 .boton--tinta { color: var(--tinta); border-color: color-mix(in srgb, var(--tinta) 45%, transparent); }
 .boton--tinta:hover { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
-.boton:disabled { opacity: .4; cursor: default; }
-.boton:disabled:hover { background: none; }
 
 /* 1. Seguir leyendo */
 .plegable__contenido {
@@ -822,7 +820,6 @@ a { color: inherit; }
   position: absolute; right: 0; bottom: calc(100% + .6rem); width: 17.5rem; padding: 1rem 1.1rem;
   border-radius: 10px; background: #F4F2EE; box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
 }
-.ajustes__panel[hidden] { display: none; }
 .ajustes__titulo { margin: 0 0 .4rem; font-family: var(--fina); font-style: italic; font-size: 1rem; }
 .ajustes__opciones { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .9rem; }
 .ajustes__opciones button { padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(39, 26, 19, .3); background: none; cursor: pointer; }
@@ -905,7 +902,7 @@ a { color: inherit; }
   .kit { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .kit__foto { max-width: 15rem; }
   .taller__cabeza .pegada { max-width: 13rem; }
-  /* Imágenes sueltas centradas en la columna */
+  /* Imágenes sueltas: en una sola columna quedan mejor centradas que contra el borde */
   .taller__cabeza .pegada, .kit__foto, .canto--contacto, .frasco { justify-self: center; }
   .kit__foto, .canto--contacto { width: 100%; } /* centradas, sin ancho propio se achicarían a nada */
   .pinceles { margin-top: 1rem; }
@@ -1002,7 +999,6 @@ a { color: inherit; }
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .8rem 1rem;
   border-radius: 12px; background: #F4F2EE; color: var(--tinta); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); font-size: .875rem;
 }
-.editar__barra[hidden], .editar__foto[hidden] { display: none; }
 .editar__ayuda { flex: 1 1 18rem; margin: 0; }
 .editar__acciones { display: flex; flex-wrap: wrap; gap: .4rem; }
 .editar__estado { flex-basis: 100%; min-height: 1.2em; margin: 0; font-style: italic; }
@@ -1036,8 +1032,6 @@ a { color: inherit; }
 .estrato--cita, .estrato--esencia, .estrato--creacion, .estrato--taller, .estrato--arte, .estrato--roca { --ramita-madera: #A58262; --ramita-luz: #E0C39C; }
 
 /* ---------- Descargar / compartir la pintura ---------- */
-.boton--claro { background: var(--hueso); color: var(--tinta); border-color: var(--hueso); }
-.boton--claro:hover { background: #fff; }
 .papel__aviso { min-height: 1.2em; margin: .75rem 0 0; font-family: var(--fina); font-style: italic; font-size: .9375rem; }
 .papel__aviso:empty { min-height: 0; margin: 0; } /* sin aviso no deja un hueco entre las acciones y los pinceles */
 

@@ -486,7 +486,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     let dpr = 1, ancho = 0, ultimo = null, pintando = false, caja = null, pendiente = false, cerdas = [], recorrido = 0, estela = null;
     const patrones = {};
     // Las muestras de pinceles y grosores se repintan al cambiar el color, el pincel o el tamaño (una vez por cuadro)
-    let muestrasPendientes = false;
+    let muestrasPendientes = false, muestrasDiferidas = false;
     const pedirMuestras = () => {
       if (muestrasPendientes) return;
       muestrasPendientes = true;
@@ -687,10 +687,11 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       const r = lienzo.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
+    // Deja en blanco los lienzos de trabajo de la pincelada (no toca lo ya pintado)
+    const vaciarTrabajo = () => { [mascara, lavado, borde].forEach(vaciar); caja = null; };
     // Una pincelada en tres pasos. base: radio del pincel en px de pantalla (el papel usa el grosor elegido)
     const empezarPincelada = (p, base = grosor()) => {
-      [mascara, lavado, borde].forEach(vaciar);
-      caja = null;
+      vaciarTrabajo();
       recorrido = 0;
       estela = null;
       const n = 44;
@@ -732,13 +733,15 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       pintando = false;
       terminarPincelada();
       fijar();
+      if (muestrasDiferidas) { muestrasDiferidas = false; pedirMuestras(); }
     };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => lienzo.addEventListener(t, soltar));
 
     // Deshacer: se guarda cómo estaba el papel antes de cada pincelada (y antes de limpiar)
     const historial = [];
     const botonDeshacer = document.querySelector('.papel__deshacer');
-    const actualizarDeshacer = () => { if (botonDeshacer) botonDeshacer.disabled = historial.length === 0; };
+    // aria-disabled y no disabled: así el botón no pierde el foco al vaciarse el historial
+    const actualizarDeshacer = () => botonDeshacer?.setAttribute('aria-disabled', String(historial.length === 0));
     function guardarEstado() {
       const copia = lienzoNuevo();
       copia.width = fija.width; copia.height = fija.height;
@@ -764,9 +767,10 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       if (enElPapel && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); deshacer(); }
     });
     document.querySelector('.papel__limpiar')?.addEventListener('click', () => {
+      if (!hayPintura()) return;
       guardarEstado();
-      [fija, mascara, lavado, borde, lienzo].forEach(vaciar);
-      caja = null;
+      vaciarTrabajo();
+      [fija, lienzo].forEach(vaciar);
     });
     actualizarDeshacer();
 
@@ -791,7 +795,8 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       x.fillText('Pintado en Quetzal – del color a la esencia', W - fs, H - fs);
       c.toBlob((blob) => ok(blob), 'image/png');
     });
-    const nombreArchivo = () => `pintura-quetzal-${new Date().toISOString().slice(0, 10)}.png`;
+    // Fecha local (con toISOString, a la noche saldría la de mañana)
+    const nombreArchivo = () => `pintura-quetzal-${new Date().toLocaleDateString('sv-SE')}.png`;
     document.querySelector('.papel__descargar')?.addEventListener('click', async () => {
       if (!hayPintura()) { avisar('Pintá algo en el papel antes de descargarlo.'); return; }
       const blob = await componer();
@@ -842,29 +847,36 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     // Se pinta arriba a la izquierda de los lienzos de trabajo y se copia a la muestra.
     const GROSOR_MUESTRA = .14; // radio del pincel medio, en proporción al alto de la muestra
     const PASOS_MUESTRA = 24;
+    const ARCO_MUESTRA = { x0: .1, largo: .8, y: .62, alto: .3 }; // la pincelada de prueba, en proporción a la muestra
+    const SEMILLA_MUESTRAS = 70, BORDE_MUESTRAS = 4; // bordes rotos de las muestras, en % de su tamaño
     const botonesMuestra = [...document.querySelectorAll('.muestra-pincel')];
-    botonesMuestra.forEach((b, i) => bordeRoto(b.querySelector('.muestra-pincel__trazo'), 70 + i, 4));
+    botonesMuestra.forEach((b, i) => bordeRoto(b.querySelector('.muestra-pincel__trazo'), SEMILLA_MUESTRAS + i, BORDE_MUESTRAS));
     const pintarMuestra = (boton) => {
       const muestra = boton.querySelector('.muestra-pincel__trazo');
-      const { width: w, height: h } = muestra.getBoundingClientRect();
+      const w = muestra.offsetWidth, h = muestra.offsetHeight; // sin la rotación ni la escala de la muestra
       if (!w || !h || w > ancho) return;
       const elegido = pincel;
       pincel = PINCELES[boton.dataset.pincel] || pincel; // las de grosor muestran el pincel elegido
-      const base = h * GROSOR_MUESTRA * (Number(boton.dataset.grosor) || 1);
-      empezarPincelada({ x: w * .1, y: h * .62 }, base);
-      for (let i = 1; i <= PASOS_MUESTRA; i++) {
-        const t = i / PASOS_MUESTRA;
-        avanzarPincelada({ x: w * (.1 + .8 * t), y: h * (.62 - .3 * Math.sin(t * Math.PI)) }, base);
+      try {
+        const base = h * GROSOR_MUESTRA * (Number(boton.dataset.grosor) || 1), { x0, largo, y, alto } = ARCO_MUESTRA;
+        empezarPincelada({ x: w * x0, y: h * y }, base);
+        for (let i = 1; i <= PASOS_MUESTRA; i++) {
+          const t = i / PASOS_MUESTRA;
+          avanzarPincelada({ x: w * (x0 + largo * t), y: h * (y - alto * Math.sin(t * Math.PI)) }, base);
+        }
+        terminarPincelada();
+        revelar(zonaDeLaPincelada());
+        muestra.width = Math.round(w * dpr); muestra.height = Math.round(h * dpr);
+        muestra.getContext('2d').drawImage(lavado, 0, 0, muestra.width, muestra.height, 0, 0, muestra.width, muestra.height);
+      } finally {
+        vaciarTrabajo();
+        pincel = elegido;
       }
-      terminarPincelada();
-      revelar(zonaDeLaPincelada());
-      muestra.width = Math.round(w * dpr); muestra.height = Math.round(h * dpr);
-      muestra.getContext('2d').drawImage(lavado, 0, 0, muestra.width, muestra.height, 0, 0, muestra.width, muestra.height);
-      [mascara, lavado, borde].forEach(vaciar);
-      caja = null;
-      pincel = elegido;
     };
-    const pintarMuestras = () => { if (!pintando && ancho) botonesMuestra.forEach(pintarMuestra); };
+    const pintarMuestras = () => {
+      if (pintando) { muestrasDiferidas = true; return; } // se repintan al soltar la pincelada
+      if (ancho) botonesMuestra.forEach(pintarMuestra);
+    };
   }
 }
 
