@@ -32,11 +32,7 @@
   --ocre-claro: #DCC48A; /* letra de la banda de cita */
   --mapa-tinta: #231E1B;
   --mapa-lapiz: #4F4842;
-
-  --display: "Migra", "Gloock", Georgia, serif;
-  --display-italica: "Migra Italic", "Playfair Display", Georgia, serif;
-  --fina: "Fahkwang", "Helvetica Neue", Arial, sans-serif;
-  --texto: "Poppins", "Helvetica Neue", Arial, sans-serif;
+  /* Las letras (--display, --display-italica, --fina y --texto) están junto al panel de ajustes mientras se prueban */
 
   --testigo: 64px;
   --testigo-alto: 44px; /* el testigo hecho barra, en el celular */
@@ -847,6 +843,7 @@ a { color: inherit; }
 .ajustes__abrir { padding: .6rem 1.1rem; border: 0; border-radius: 999px; background: var(--humus); color: var(--hueso); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); cursor: pointer; }
 .ajustes__panel {
   position: absolute; right: 0; bottom: calc(100% + .6rem); width: 17.5rem; padding: 1rem 1.1rem;
+  max-height: calc(100dvh - 5rem); overflow-y: auto;
   border-radius: 10px; background: var(--panel); box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
 }
 .ajustes__titulo { margin: 0 0 .4rem; font-family: var(--fina); font-style: italic; font-size: 1rem; }
@@ -854,6 +851,32 @@ a { color: inherit; }
 .ajustes__opciones button { padding: .35rem .75rem; border-radius: 999px; border: 1px solid rgba(39, 26, 19, .3); background: none; cursor: pointer; }
 .ajustes__opciones button[aria-pressed="true"] { background: var(--tinta); color: var(--hueso); border-color: var(--tinta); }
 .ajustes__nota { margin: 0; font-size: .75rem; opacity: .7; }
+
+/* Letras en prueba: cada opción define los tokens de su grupo en <html> y en su propio botón, que así se ve
+   con su letra. La primera de cada grupo es la de siempre. */
+:root, [data-opcion="letraTitulos"][data-valor="gloock"] {
+  --display: "Migra", "Gloock", Georgia, serif;
+  --display-italica: "Migra Italic", "Playfair Display", Georgia, serif;
+}
+:root[data-letra-titulos="playfair"], [data-opcion="letraTitulos"][data-valor="playfair"] { --display: "Playfair Display", Georgia, serif; --display-italica: "Playfair Display", Georgia, serif; }
+:root[data-letra-titulos="fahkwang"], [data-opcion="letraTitulos"][data-valor="fahkwang"] { --display: "Fahkwang", Georgia, serif; --display-italica: "Fahkwang", Georgia, serif; }
+:root[data-letra-titulos="fraunces"], [data-opcion="letraTitulos"][data-valor="fraunces"] { --display: "Fraunces", Georgia, serif; --display-italica: "Fraunces", Georgia, serif; }
+:root[data-letra-titulos="bodoni"], [data-opcion="letraTitulos"][data-valor="bodoni"] { --display: "Bodoni Moda", Georgia, serif; --display-italica: "Bodoni Moda", Georgia, serif; }
+
+:root, [data-opcion="letraNotas"][data-valor="fahkwang"] { --fina: "Fahkwang", "Helvetica Neue", Arial, sans-serif; }
+:root[data-letra-notas="poppins"], [data-opcion="letraNotas"][data-valor="poppins"] { --fina: "Poppins", "Helvetica Neue", Arial, sans-serif; }
+:root[data-letra-notas="cormorant"], [data-opcion="letraNotas"][data-valor="cormorant"] { --fina: "Cormorant Garamond", Georgia, serif; }
+/* Kalam no tiene itálica: sin esto el navegador la inclina a la fuerza */
+:root[data-letra-notas="kalam"], [data-opcion="letraNotas"][data-valor="kalam"] { --fina: "Kalam", cursive; font-synthesis-style: none; }
+
+:root, [data-opcion="letraParrafos"][data-valor="poppins"] { --texto: "Poppins", "Helvetica Neue", Arial, sans-serif; }
+:root[data-letra-parrafos="fahkwang"], [data-opcion="letraParrafos"][data-valor="fahkwang"] { --texto: "Fahkwang", "Helvetica Neue", Arial, sans-serif; }
+:root[data-letra-parrafos="nunito"], [data-opcion="letraParrafos"][data-valor="nunito"] { --texto: "Nunito", "Helvetica Neue", Arial, sans-serif; }
+:root[data-letra-parrafos="karla"], [data-opcion="letraParrafos"][data-valor="karla"] { --texto: "Karla", "Helvetica Neue", Arial, sans-serif; }
+
+.ajustes__opciones [data-opcion="letraTitulos"] { font-family: var(--display); font-weight: 800; }
+.ajustes__opciones [data-opcion="letraNotas"] { font-family: var(--fina); font-style: italic; font-weight: 300; }
+.ajustes__opciones [data-opcion="letraParrafos"] { font-family: var(--texto); }
 
 /* ---------- Portada y taller: agregados ---------- */
 .lema { margin: .5rem 0 0 var(--margen); font-size: .75rem; letter-spacing: .28em; text-transform: uppercase; opacity: .75; }

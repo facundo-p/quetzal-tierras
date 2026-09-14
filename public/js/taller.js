@@ -283,7 +283,8 @@
       x.globalAlpha = .1; x.fillStyle = x.createPattern(texturas.textura, 'repeat'); x.fillRect(0, 0, W, H); x.globalAlpha = 1;
       veladura(x, fija);
       const fs = Math.max(12, Math.round(W * .018));
-      x.font = `italic 300 ${fs}px Fahkwang, "Helvetica Neue", Arial, sans-serif`;
+      // La firma va con la letra de las notas, la que esté elegida en el panel de ajustes
+      x.font = `italic 300 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--fina').trim()}`;
       x.fillStyle = 'rgba(39, 26, 19, .55)'; x.textAlign = 'right';
       x.fillText('Pintado en Quetzal – del color a la esencia', W - fs, H - fs);
       c.toBlob((blob) => ok(blob), 'image/png');

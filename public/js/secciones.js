@@ -144,20 +144,33 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   cerrable(cajon, '.cajon__cerrar');
 });
 
-/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas y cantidad de texto ---------- */
+/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas, cantidad de texto y letras ---------- */
 {
   const raiz = document.documentElement;
   const panel = document.querySelector('.ajustes__panel'), abrir = document.querySelector('.ajustes__abrir');
+  // Opciones que lee el CSS en <html data-…>. El valor inicial lo pone el script del principio del <body>.
+  const botonesOpcion = [...document.querySelectorAll('[data-opcion]')];
+  // Las letras en prueba se piden recién al abrir el panel (cada botón se ve con su letra) o si ya había una
+  // elegida: la carga normal de la página no cambia.
+  const letrasPedidas = new Set();
+  const pedirLetra = (boton) => {
+    const familia = boton?.dataset.fuente;
+    if (!familia || letrasPedidas.has(familia)) return;
+    letrasPedidas.add(familia);
+    const href = `https://fonts.googleapis.com/css2?family=${familia}&display=swap`;
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+  };
   abrir?.addEventListener('click', () => {
     const mostrar = panel.hidden;
     panel.hidden = !mostrar;
     abrir.setAttribute('aria-expanded', String(mostrar));
+    if (mostrar) botonesOpcion.forEach(pedirLetra);
   });
-  // Opciones que lee el CSS en <html data-…>. El valor inicial lo pone el script del principio del <body>.
-  const botonesOpcion = [...document.querySelectorAll('[data-opcion]')];
   const ponerOpcion = (clave, valor) => {
     raiz.dataset[clave] = valor;
-    marcarElegido(botonesOpcion.filter((b) => b.dataset.opcion === clave), (b) => b.dataset.valor === valor);
+    const grupo = botonesOpcion.filter((b) => b.dataset.opcion === clave);
+    marcarElegido(grupo, (b) => b.dataset.valor === valor);
+    pedirLetra(grupo.find((b) => b.dataset.valor === valor));
     guardarPref(clave, valor);
   };
   botonesOpcion.forEach((b) => b.addEventListener('click', () => ponerOpcion(b.dataset.opcion, b.dataset.valor)));

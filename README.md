@@ -48,7 +48,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 - **Kit de experiencia:** en "Pintá con estas tierras", una invitación a consultar por WhatsApp por los kits, con la foto de un kit de ejemplo.
 - **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `js/secciones.js`.
 - **Mapa en el celular:** tocar un punto abre la misma cartilla que en escritorio se ve al costado del mapa.
-- **Ajustes de prueba:** un panel temporal para elegir cuánta textura se ve, si el borde de las pestañas es desgarrado o redondeado y si los textos aparecen resumidos o completos.
+- **Ajustes de prueba:** un panel temporal para elegir cuánta textura se ve, si el borde de las pestañas es desgarrado o redondeado, si los textos aparecen resumidos o completos y qué letra llevan los títulos, los subtítulos y notas, y los párrafos (las de su Canva cruzadas y dos nuevas por grupo, que se piden a Google Fonts solo al abrir el panel o si ya hay una elegida).
 
 ### Datos de cada tierra
 
@@ -66,7 +66,7 @@ Cada color es un `<button class="pastilla">` dentro de `.caja`. El mapa y el tal
 - Provincia real de cada tierra
 - Logo en limpio (el actual es una recreación provisional)
 - Datos de contacto (WhatsApp hoy es ficticio; Instagram y correo, sin enlace) y fotos de las obras terminadas
-- Elegir el nivel de textura, el borde de las pestañas y si los textos van resumidos; después quitar "Ajustes de prueba"
+- Elegir el nivel de textura, el borde de las pestañas, si los textos van resumidos y las letras; después quitar "Ajustes de prueba" y devolver las letras elegidas a `:root`
 - Licencia web de Migra
 - Panel de novedades para la artista, visible solo en staging
 - Formulario para capturar contactos, si se hace

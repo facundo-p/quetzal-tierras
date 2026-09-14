@@ -24,7 +24,7 @@
 </head>
 <body>
   <!-- Opciones en prueba (panel "Ajustes de prueba"): se aplican antes de pintar para que no parpadee -->
-  <script>for(const[k,d]of[["texturas","2"],["pestanas","desgarradas"]]){let v=d;try{v=localStorage.getItem(k)||d}catch(e){}document.documentElement.dataset[k]=v}</script>
+  <script>for(const[k,d]of[["texturas","2"],["pestanas","desgarradas"],["letraTitulos","gloock"],["letraNotas","fahkwang"],["letraParrafos","poppins"]]){let v=d;try{v=localStorage.getItem(k)||d}catch(e){}document.documentElement.dataset[k]=v}</script>
   <a class="saltar" href="#naturaleza">Saltar al contenido</a>
 
   <!-- Formas de canto rodado para recortar fotos -->
@@ -436,7 +436,8 @@
       <p data-ed="t128" class="cierre" data-acuarela="arcillaVerde">La tierra nos está llamando para que despertemos de este sueño. Conectar con ella es siempre una forma de volver a esa fuente universal que llamamos vida.</p>
     </div>
   </dialog>
-  <!-- Panel temporal para probar: cantidad de texturas y textos resumidos o completos -->
+  <!-- Panel temporal para probar: texturas, pestañas, cantidad de texto y letras.
+       Las letras que no son las de siempre llevan en data-fuente su pedido a Google Fonts. -->
   <div class="ajustes">
     <div class="ajustes__panel" id="ajustes-panel" hidden>
       <p class="ajustes__titulo">Texturas de las obras</p>
@@ -457,7 +458,29 @@
         <button type="button" data-textos="resumen" aria-pressed="true">Resumen</button>
         <button type="button" data-textos="todo" aria-pressed="false">Completos</button>
       </div>
-      <p class="ajustes__nota">Panel temporal para elegir. Después se quita.</p>
+      <p class="ajustes__titulo">Letra de los títulos</p>
+      <div class="ajustes__opciones" role="group" aria-label="Letra de los títulos">
+        <button type="button" data-opcion="letraTitulos" data-valor="gloock" aria-pressed="false">Gloock</button>
+        <button type="button" data-opcion="letraTitulos" data-valor="playfair" data-fuente="Playfair+Display:ital,wght@0,800;1,800" aria-pressed="false">Playfair</button>
+        <button type="button" data-opcion="letraTitulos" data-valor="fahkwang" data-fuente="Fahkwang:ital,wght@0,700;1,700" aria-pressed="false">Fahkwang</button>
+        <button type="button" data-opcion="letraTitulos" data-valor="fraunces" data-fuente="Fraunces:ital,opsz,wght@0,9..144,800;1,9..144,800" aria-pressed="false">Fraunces</button>
+        <button type="button" data-opcion="letraTitulos" data-valor="bodoni" data-fuente="Bodoni+Moda:ital,opsz,wght@0,6..96,800;1,6..96,800" aria-pressed="false">Bodoni</button>
+      </div>
+      <p class="ajustes__titulo">Letra de subtítulos y notas</p>
+      <div class="ajustes__opciones" role="group" aria-label="Letra de subtítulos y notas">
+        <button type="button" data-opcion="letraNotas" data-valor="fahkwang" aria-pressed="false">Fahkwang</button>
+        <button type="button" data-opcion="letraNotas" data-valor="poppins" data-fuente="Poppins:ital,wght@0,200;0,300;1,200;1,300" aria-pressed="false">Poppins</button>
+        <button type="button" data-opcion="letraNotas" data-valor="cormorant" data-fuente="Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400" aria-pressed="false">Cormorant</button>
+        <button type="button" data-opcion="letraNotas" data-valor="kalam" data-fuente="Kalam:wght@300;400" aria-pressed="false">Kalam</button>
+      </div>
+      <p class="ajustes__titulo">Letra de los párrafos</p>
+      <div class="ajustes__opciones" role="group" aria-label="Letra de los párrafos">
+        <button type="button" data-opcion="letraParrafos" data-valor="poppins" aria-pressed="false">Poppins</button>
+        <button type="button" data-opcion="letraParrafos" data-valor="fahkwang" data-fuente="Fahkwang:ital,wght@0,300;0,400;0,500;0,600;1,400" aria-pressed="false">Fahkwang</button>
+        <button type="button" data-opcion="letraParrafos" data-valor="nunito" data-fuente="Nunito:ital,wght@0,300;0,400;0,500;0,600;1,400" aria-pressed="false">Nunito</button>
+        <button type="button" data-opcion="letraParrafos" data-valor="karla" data-fuente="Karla:ital,wght@0,300;0,400;0,500;0,600;1,400" aria-pressed="false">Karla</button>
+      </div>
+      <p class="ajustes__nota">Panel temporal para elegir. Después se quita. En las letras, la primera de cada fila es la de ahora.</p>
     </div>
     <button class="ajustes__abrir" type="button" aria-expanded="false" aria-controls="ajustes-panel">Ajustes de prueba</button>
   </div>
