@@ -9,10 +9,12 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
   - Con `#ancla` en la URL da capturas en blanco: scrollear por JS.
   - Simular un celular exige `Emulation.setDeviceMetricsOverride`, porque la ventana tiene ancho mínimo.
   - Con emulación de celular, si algo desborda, `innerWidth` crece con la página: el desborde se mide contra el ancho emulado.
+  - `captureBeyondViewport` agranda la ventana: cambian las `svh` y los canvas que miden su caja se rehacen a mitad del gesto. Capturar solo el viewport.
 
 ## CSS
 
-- **`loading="lazy"` dentro de un contenedor con `clip-path` no carga nunca.**
+- **`loading="lazy"` dentro de un contenedor con `clip-path` no carga nunca:** el recorte va en la misma `<img>`. En la figura, además, cortaba el contorno del foco.
+- **Dos IntersectionObserver no avisan en un orden fijo:** tras un salto, el testigo copiaba `--tex` antes de que la sección se marcara como cerca. Si uno lee lo que marca el otro, que también pueda marcarlo él.
 - **Un grid con hijos que no se achican desborda el celular:** usar `minmax(0,1fr)` y `min-width: 0`. El carrusel llegó a 663 px.
 - **Una textura en mosaico espejado deja un "rombo" visible:** hay que desplazarla y fundir los bordes.
 
@@ -23,4 +25,10 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 - **La CLI de Vercel se cuelga si le falta el login:** correrla con `< /dev/null` y un límite de tiempo, `perl -e 'alarm 30; exec @ARGV' vercel …`.
 - **Las previews de Vercel piden login:** la artista solo puede ver staging, que es la producción del proyecto.
 - **Para revisar una preview protegida:** `vercel curl /ruta --deployment <url> -- -s -o /dev/null -w '%{http_code}'`. La primera vez crea en el proyecto un secreto de bypass para automatización. El endpoint `/files` de la API da 404 en sitios estáticos.
+- **Para medir una preview protegida en Chrome headless:** `Fetch.enable` con el patrón `https://<host-de-la-preview>/*` y el header `x-vercel-protection-bypass` en `Fetch.continueRequest`. Así el secreto no viaja a las fuentes ni a terceros.
+- **En Vercel todo baja por una sola conexión HTTP/2:** con 4G lento, las texturas le roban ancho de banda a la foto de la portada y el LCP sale peor que en local. Lo que no se ve al entrar va diferido.
 - **Vercel sirve todo lo que hay en la carpeta de salida:** por eso el sitio va en `public/` y lo privado (changelog, docs) queda afuera.
+
+## Edición por script
+
+- **El ancla de un reemplazo tiene que ser única:** `s.index('const medir = () => {')` encontró el de otro bloque y duplicó medio `script.js`. Antes de reemplazar, `assert s.count(ancla) == 1`; después, `node --check`.
