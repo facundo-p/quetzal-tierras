@@ -60,7 +60,7 @@
 </head>
 <body>
   <!-- Opciones en prueba (panel "Ajustes de prueba"): se aplican antes de pintar para que no parpadee -->
-  <script>for(const[k,d]of[["texturas","2"],["pestanas","desgarradas"]]){let v=d;try{v=localStorage.getItem(k)||d}catch(e){}document.documentElement.dataset[k]=v}</script>
+  <script>for(const[k,d]of[["texturas","2"],["pestanas","desgarradas"],["cintas","abanico"]]){let v=d;try{v=localStorage.getItem(k)||d}catch(e){}document.documentElement.dataset[k]=v}</script>
   <a class="saltar" href="#naturaleza">Saltar al contenido</a>
 
   <!-- Formas de canto rodado para recortar fotos -->
@@ -470,7 +470,7 @@
       <p data-ed="t128" class="cierre" data-acuarela="arcillaVerde">La tierra nos está llamando para que despertemos de este sueño. Conectar con ella es siempre una forma de volver a esa fuente universal que llamamos vida.</p>
     </div>
   </dialog>
-  <!-- Panel temporal para probar: cantidad de texturas y textos resumidos o completos -->
+  <!-- Panel temporal para probar: texturas, pestañas, cintas de la portada y textos resumidos o completos -->
   <div class="ajustes">
     <div class="ajustes__panel" id="ajustes-panel" hidden>
       <p class="ajustes__titulo">Texturas de las obras</p>
@@ -485,6 +485,12 @@
       <div class="ajustes__opciones" role="group" aria-label="Borde de las pestañas">
         <button type="button" data-opcion="pestanas" data-valor="desgarradas" aria-pressed="false">Desgarrado</button>
         <button type="button" data-opcion="pestanas" data-valor="redondeadas" aria-pressed="false">Redondeado</button>
+      </div>
+      <p class="ajustes__titulo">Cintas de la portada</p>
+      <div class="ajustes__opciones" role="group" aria-label="Cómo te siguen las cintas de la portada">
+        <button type="button" data-opcion="cintas" data-valor="abanico" aria-pressed="false">Abanico</button>
+        <button type="button" data-opcion="cintas" data-valor="chato" aria-pressed="false">Pincel chato</button>
+        <button type="button" data-opcion="cintas" data-valor="fila" aria-pressed="false">En fila</button>
       </div>
       <p class="ajustes__titulo">Textos</p>
       <div class="ajustes__opciones" role="group" aria-label="Cantidad de texto">

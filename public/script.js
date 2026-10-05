@@ -88,11 +88,12 @@ function silueta(eje, ancho) {
 
 // Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
 // Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
-// tinta(a, ctx) da el color con opacidad a.
-function pincel(PW, PH, dpr) {
+// tinta(a, ctx) da el color con opacidad a. escalaGrumos achica el grano: un lienzo de menos resolución se ve igual.
+function pincel(PW, PH, dpr, escalaGrumos = 1) {
   const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
   const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
   const patron = cl.createPattern(texturaGrumos(), 'repeat');
+  if (escalaGrumos !== 1) patron.setTransform(new DOMMatrix().scale(escalaGrumos));
   const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
   return (contornos, tinta, destino) => {
@@ -974,7 +975,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   cajon.addEventListener('click', (e) => { if (e.target === cajon) cajon.close(); });
 });
 
-/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas y cantidad de texto ---------- */
+/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas, cintas y cantidad de texto ---------- */
 {
   const raiz = document.documentElement;
   const panel = document.querySelector('.ajustes__panel'), abrir = document.querySelector('.ajustes__abrir');
@@ -1020,6 +1021,7 @@ document.querySelectorAll('.revoque__placa').forEach((el, i) => bordeRoto(el, 50
 /* ---------- Portada: cintas de acuarela con los pigmentos de las tierras ---------- */
 // Cada cinta baja en diagonal desde arriba a la derecha y se afina en las puntas.
 // Se abren en abanico: cada una arranca más abajo por el borde derecho y termina más a la derecha.
+// Devuelve su eje (de la cola a la punta) y el ancho en cada punto.
 function cinta(k, W, H, azar) {
   const P = [
     [W * (1.04 + azar() * .05), H * (.03 + k * .055 + azar() * .02)],
@@ -1033,20 +1035,223 @@ function cinta(k, W, H, azar) {
   };
   const anchoMax = Math.min(W, H) * (.05 + azar() * .04), fase = azar() * 6.28, n = 110;
   const eje = Array.from({ length: n + 1 }, (_, i) => punto(i / n));
-  return silueta(eje, (i) => anchoMax * Math.sin(Math.PI * i / n) ** .6 * (1 + .28 * Math.sin(i / n * 9 + fase)) + azar() * .6);
+  const grano = eje.map(() => azar() * .6);
+  return { eje, ancho: (i) => anchoMax * Math.sin(Math.PI * i / n) ** .6 * (1 + .28 * Math.sin(i / n * 9 + fase)) + grano[i] };
 }
+
+// Caminos: largo acumulado, el punto a cierta distancia del principio y el último tramo de cierto largo
+function largos(pts) {
+  const ac = [0];
+  for (let i = 1; i < pts.length; i++) ac.push(ac[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return ac;
+}
+const mezclar = ([ax, ay], [bx, by], t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
+function puntoA(pts, ac, d) {
+  let lo = 1, hi = pts.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (ac[m] < d) lo = m + 1; else hi = m; }
+  return mezclar(pts[lo - 1], pts[lo], clamp((d - ac[lo - 1]) / (ac[lo] - ac[lo - 1] || 1)));
+}
+function ultimoTramo(pts, largo) {
+  for (let i = pts.length - 1, d = 0; i > 0; i--) {
+    const tramo = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (d + tramo >= largo) return [mezclar(pts[i], pts[i - 1], (largo - d) / (tramo || 1)), ...pts.slice(i)];
+    d += tramo;
+  }
+  return pts;
+}
+
+// Sueltas, las cintas van detrás del puntero por el camino que hizo, más finas para que se vea cada pigmento.
+// Cómo se acomodan es la variante "Cintas" del panel de ajustes: el corrimiento a un costado del camino
+// (en separaciones, según el lugar de la cinta y u, de 0 en la punta a 1 en la cola), el largo y el ancho.
+const MODOS_CINTAS = {
+  abanico: { lado: (lugar, u) => lugar * u * 1.6, largo: .6, ancho: .35, enFila: false }, // juntas en la punta, abiertas en la cola
+  chato: { lado: (lugar) => lugar, largo: .6, ancho: .3, enFila: false }, // una al lado de la otra, como un pincel chato cargado
+  fila: { lado: () => 0, largo: .3, ancho: .5, enFila: true }, // una detrás de la otra, como el sendero
+};
+const SEPARACION_CINTAS = .03; // entre cintas sueltas, por el lado menor de la portada
+const SOLAPE_FILA = .35; // en fila, cada cinta arranca sobre este tramo de la anterior
+const DEMORA_PUNTA = 45; // ms en que la punta recorre casi dos tercios de lo que le falta: llega sin pasarse, no rebota
+const VELOCIDAD_PUNTA = 2.5; // px/ms como máximo
+const TANGENTE = 16; // px a cada lado para la dirección del camino: más, y el costado gira más suave en las curvas
+const QUIETA = .2; // px por cuadro: con menos, la punta ya llegó
+const PASO_RASTRO = 2; // px entre puntos del camino
+const DURACION_SALIDA = 700, ESCALON_SALIDA = 45; // ms; se van sumando de a una
+const DURACION_VUELTA = 900, ESCALON_VUELTA = 70; // ms; cada una vuelve un poco después de la anterior
+const DT_MAX = 50; // ms: al volver de otra pestaña no salta
+const MARGEN_PUNTA = 12; // px: la punta no se sale del papel
+const ESPERA_TOQUE = 350; // ms con el dedo quieto hasta que se sueltan
+const TOLERANCIA_TOQUE = 10; // px: si el dedo se mueve más antes de eso, es para bajar la página
+const TOQUE_RECIENTE = 700; // ms: el clic que el celular manda después de un toque no cuenta
+const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+
+// La punta del camino se acerca al puntero; el camino guarda solo lo que las cintas necesitan
+function avanzarCamino(s, dt) {
+  const [x, y] = s.cabeza, [ox, oy] = s.puntero, falta = Math.hypot(ox - x, oy - y);
+  const paso = Math.min(falta * (1 - Math.exp(-dt / DEMORA_PUNTA)), VELOCIDAD_PUNTA * dt);
+  if (falta) s.cabeza = [x + ((ox - x) * paso) / falta, y + ((oy - y) * paso) / falta];
+  const r = s.rastro, n = r.length;
+  if (Math.hypot(s.cabeza[0] - r[n - 2][0], s.cabeza[1] - r[n - 2][1]) < PASO_RASTRO) r[n - 1] = s.cabeza;
+  else r.push(s.cabeza);
+  s.rastro = ultimoTramo(r, s.largoCamino);
+  return paso;
+}
+// Eje de una cinta suelta: su tramo del camino, corrido a un costado
+function ejeSobreCamino(c, s, pts, ac) {
+  const total = ac.at(-1), n = c.reposo.eje.length - 1;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const u = 1 - i / n, d = total - c.atras - c.largoSuelta * u;
+    const p = puntoA(pts, ac, d), a = puntoA(pts, ac, d - TANGENTE), b = puntoA(pts, ac, d + TANGENTE);
+    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lado = s.modo.lado(c.lugar, u) * s.separacion;
+    return [p[0] - ((b[1] - a[1]) / dl) * lado, p[1] + ((b[0] - a[0]) / dl) * lado];
+  });
+}
+// Al soltarse, el camino de partida es el de la cinta del medio, llevado hasta el puntero (y estirado si no alcanza)
+function caminoDePartida(s) {
+  const eje = s.cintas[s.cintas.length >> 1].reposo.eje, [px, py] = eje.at(-1);
+  const pts = eje.map(([x, y]) => [x + s.puntero[0] - px, y + s.puntero[1] - py]);
+  const falta = s.largoCamino - largos(pts).at(-1), [a, b] = pts, l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+  if (falta > 0) pts.unshift([a[0] + ((a[0] - b[0]) / l) * falta, a[1] + ((a[1] - b[1]) / l) * falta]);
+  return pts;
+}
+
 {
   const lienzo = document.querySelector('.cintas');
   if (lienzo) {
-    const pintar = () => {
+    const portada = lienzo.closest('.portada'), raiz = document.documentElement;
+    const s = { cintas: [], puntero: [0, 0], separacion: 0, estado: 'reposo', modo: MODOS_CINTAS.abanico };
+    let W = 0, H = 0, dpr = 1, ctx = null, pinceles = null, pedido = 0, antes = 0;
+
+    // Quietas se pintan a la resolución de la pantalla; en movimiento, a 1x y ampliadas: la acuarela es blanda, no se nota
+    const pintarCon = (p, destino) => s.cintas.forEach((c) => p([silueta(c.eje, (i) => c.reposo.ancho(i) * c.factor)], (a) => rgba(c.color, a), destino));
+    const pintarSeco = () => { ctx.clearRect(0, 0, lienzo.width, lienzo.height); pintarCon(pinceles.seco, ctx); };
+    const pintarVivo = () => {
+      const b = pinceles.borrador;
+      b.clearRect(0, 0, b.canvas.width, b.canvas.height);
+      pintarCon(pinceles.vivo, b);
+      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(b.canvas, 0, 0, lienzo.width, lienzo.height);
+    };
+    const crearPinceles = () => {
+      const b = lienzoNuevo(Math.round(W), Math.round(H));
+      return { seco: pincel(lienzo.width, lienzo.height, dpr), vivo: pincel(b.width, b.height, 1, 1 / dpr), borrador: b.getContext('2d') };
+    };
+    const medir = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const dpr = densidad(DENSIDAD_MAX);
-      lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
-      const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], (a) => rgba(color, a), ctx));
+      ({ width: W, height: H } = r);
+      dpr = densidad(DENSIDAD_MAX);
+      const azar = semilla(8);
+      lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+      ctx = lienzo.getContext('2d'); pinceles = null;
+      cancelAnimationFrame(pedido); pedido = 0; s.estado = 'reposo'; delete portada.dataset.siguiendo;
+      s.separacion = Math.min(W, H) * SEPARACION_CINTAS;
+      const colores = Object.values(PIGMENTOS_VIVOS);
+      s.cintas = colores.map((color, k) => {
+        const reposo = cinta(k, W, H, azar);
+        return { color, reposo, eje: reposo.eje, factor: 1, lugar: k - (colores.length - 1) / 2, largoReposo: largos(reposo.eje).at(-1) };
+      });
+      pintarCon(pincel(lienzo.width, lienzo.height, dpr), ctx);
     };
-    new ResizeObserver(pintar).observe(lienzo);
+    new ResizeObserver(medir).observe(lienzo);
+
+    // Cada cinta pasa de donde estaba a su lugar en el camino (al soltarse) o a su lugar de siempre (al volver)
+    const transicion = (ahora, duracion, escalon, destino, factor) => {
+      let falta = false;
+      s.cintas.forEach((c, k) => {
+        const t = clamp((ahora - s.desde - k * escalon) / duracion), e = suave(t), hacia = destino(c);
+        c.eje = t < 1 ? c.salida.map((p, i) => mezclar(p, hacia[i], e)) : hacia;
+        c.factor = t < 1 ? c.factorDesde + (factor - c.factorDesde) * e : factor;
+        falta ||= t < 1;
+      });
+      return falta;
+    };
+    const seguir = (dt, ahora) => {
+      const movida = avanzarCamino(s, dt), ac = largos(s.rastro);
+      const llegando = transicion(ahora, DURACION_SALIDA, ESCALON_SALIDA, (c) => ejeSobreCamino(c, s, s.rastro, ac), s.modo.ancho);
+      return llegando || movida > QUIETA;
+    };
+    const volverPaso = (ahora) => {
+      const falta = transicion(ahora, DURACION_VUELTA, ESCALON_VUELTA, (c) => c.reposo.eje, 1);
+      if (!falta) s.estado = 'reposo';
+      return falta;
+    };
+    const cuadro = (ahora) => {
+      pedido = 0;
+      const dt = antes ? Math.min(ahora - antes, DT_MAX) : 16;
+      antes = ahora;
+      const sigue = s.estado === 'siguiendo' ? seguir(dt, ahora) : s.estado === 'volviendo' && volverPaso(ahora);
+      if (sigue) { pintarVivo(); pedirCuadro(); } else { antes = 0; pintarSeco(); }
+    };
+    const pedirCuadro = () => { pedido ||= requestAnimationFrame(cuadro); };
+
+    const soltarCintas = () => {
+      pinceles ??= crearPinceles();
+      s.modo = MODOS_CINTAS[raiz.dataset.cintas] ?? MODOS_CINTAS.abanico;
+      let atras = 0;
+      s.cintas.forEach((c) => {
+        c.salida = c.eje; c.factorDesde = c.factor;
+        c.largoSuelta = c.largoReposo * s.modo.largo;
+        c.atras = s.modo.enFila ? atras : 0;
+        atras += c.largoSuelta * (1 - SOLAPE_FILA);
+      });
+      s.largoCamino = Math.max(...s.cintas.map((c) => c.atras + c.largoSuelta)) + TANGENTE;
+      s.rastro = caminoDePartida(s); s.cabeza = s.rastro.at(-1);
+      s.desde = performance.now(); s.estado = 'siguiendo'; portada.dataset.siguiendo = ''; pedirCuadro();
+    };
+    const volver = () => {
+      s.cintas.forEach((c) => { c.salida = c.eje; c.factorDesde = c.factor; });
+      s.desde = performance.now(); s.estado = 'volviendo'; delete portada.dataset.siguiendo; pedirCuadro();
+    };
+    const apuntar = (x, y) => {
+      const r = lienzo.getBoundingClientRect();
+      s.puntero = [clamp(x - r.left, MARGEN_PUNTA, r.width - MARGEN_PUNTA), clamp(y - r.top, MARGEN_PUNTA, r.height - MARGEN_PUNTA)];
+    };
+
+    // Escritorio: un clic en la portada las suelta y te siguen; otro clic (o Esc) las devuelve
+    const conMouse = (sePueden, recienTocada) => {
+      portada.addEventListener('click', (e) => {
+        if (!sePueden() || recienTocada() || e.target.closest('a, button') || !getSelection().isCollapsed) return;
+        if (s.estado === 'siguiendo') { volver(); return; }
+        apuntar(e.clientX, e.clientY); soltarCintas();
+      });
+      portada.addEventListener('pointermove', (e) => {
+        if (s.estado !== 'siguiendo' || e.pointerType === 'touch') return;
+        apuntar(e.clientX, e.clientY); pedirCuadro();
+      });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.estado === 'siguiendo') volver(); });
+    };
+    // Celular: con el dedo quieto un momento se sueltan, deslizando te siguen y al levantarlo vuelven
+    const conDedo = (sePueden, alTocar) => {
+      const texto = lienzo.parentElement;
+      let espera = 0, inicio = null;
+      texto.addEventListener('touchstart', (e) => {
+        alTocar();
+        if (e.touches.length !== 1 || !sePueden()) return;
+        inicio = [e.touches[0].clientX, e.touches[0].clientY];
+        espera = setTimeout(() => { espera = 0; apuntar(...inicio); soltarCintas(); }, ESPERA_TOQUE);
+      }, { passive: true });
+      texto.addEventListener('touchmove', (e) => {
+        const { clientX: x, clientY: y } = e.touches[0];
+        if (espera && Math.hypot(x - inicio[0], y - inicio[1]) > TOLERANCIA_TOQUE) { clearTimeout(espera); espera = 0; }
+        if (s.estado !== 'siguiendo') return;
+        e.preventDefault(); apuntar(x, y); pedirCuadro();
+      }, { passive: false });
+      const levantar = () => { alTocar(); clearTimeout(espera); espera = 0; if (s.estado === 'siguiendo') volver(); };
+      texto.addEventListener('touchend', levantar);
+      texto.addEventListener('touchcancel', levantar);
+      texto.addEventListener('contextmenu', (e) => { if (s.estado === 'siguiendo') e.preventDefault(); });
+    };
+
+    if (!reducido) {
+      // Se pueden soltar cuando terminan de pintarse al cargar, y no mientras se edita la página
+      let pintadas = false, ultimoToque = 0;
+      Promise.allSettled(lienzo.getAnimations().map((a) => a.finished)).then(() => { pintadas = true; });
+      const sePueden = () => pintadas && !raiz.classList.contains('editando');
+      conMouse(sePueden, () => performance.now() - ultimoToque < TOQUE_RECIENTE);
+      conDedo(sePueden, () => { ultimoToque = performance.now(); });
+      // Si la portada sale de la pantalla, vuelven solas
+      new IntersectionObserver(([e]) => { if (!e.isIntersecting && s.estado === 'siguiendo') volver(); }).observe(portada);
+    }
   }
 }
 
