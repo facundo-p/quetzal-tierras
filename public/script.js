@@ -120,6 +120,9 @@ const pastillas = [...document.querySelectorAll('.caja .pastilla')];
 const colorDe = (p) => p.style.getPropertyValue('--c').trim();
 const nombreDe = (p) => p.querySelector('.pastilla__nombre').textContent;
 const zonaDe = (p) => p.dataset.zona.split(' ').map(Number);
+// Los pines y la cartilla usan la variante liviana que arma herramientas/variantes.mjs; una foto cambiada va tal cual
+const ANCHO_FOTO_CHICA = 640;
+const fotoChica = (src) => src.replace(/^img\/([^/]+)\.jpg$/, `img/variantes/$1-${ANCHO_FOTO_CHICA}.webp`);
 const provinciaTexto = (p) => p.dataset.provincia + (p.hasAttribute('data-confirmada') ? '' : ' · ubicación de prueba');
 
 // Marca con un círculo la zona de la foto de donde salió el color
@@ -325,8 +328,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         pin.setAttribute('aria-label', `${nombreDe(p)}, ${p.dataset.provincia}. Ver la foto`);
         const img = document.createElement('img');
         img.alt = '';
+        img.loading = 'lazy';
         img.addEventListener('load', () => encuadrar(img, zonaDe(p)));
-        img.src = p.dataset.foto;
+        img.src = fotoChica(p.dataset.foto);
         pin.append(img);
         pin.addEventListener('click', () => abrir(p));
         pin.addEventListener('pointerenter', () => mostrar(p.dataset.provincia));
@@ -419,7 +423,8 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       cartilla.querySelector('.muestra-tierra__provincia').textContent = provinciaTexto(p);
       const img = cartilla.querySelector('.muestra-tierra__foto img');
       img.alt = `Foto de la que salió el color ${nombreDe(p).toLowerCase()}`;
-      if (img.getAttribute('src') !== p.dataset.foto) img.src = p.dataset.foto;
+      const foto = fotoChica(p.dataset.foto);
+      if (img.getAttribute('src') !== foto) img.src = foto;
       marcarZona(img, cartilla.querySelector('.muestra-tierra__zona'), zonaDe(p));
     };
     let elegida = null;
@@ -429,7 +434,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       provincias.forEach((el, n) => el.classList.toggle('elegida', n === p.dataset.provincia));
       const foto = muestra.querySelector('.muestra-tierra__foto'), img = foto.querySelector('img');
       const src = img.getAttribute('src');
-      if (reducido || !src || src === p.dataset.foto) { llenarCartilla(muestra, p); return; }
+      if (reducido || !src || src === fotoChica(p.dataset.foto)) { llenarCartilla(muestra, p); return; }
       // La foto se cambia con un fundido corto
       foto.classList.add('cambiando');
       setTimeout(() => {
@@ -894,7 +899,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     document.querySelectorAll('.cuadro').forEach((cuadro) => {
       cuadro.addEventListener('click', () => {
         const fuente = cuadro.querySelector('img');
-        img.src = fuente.src; img.alt = fuente.alt;
+        img.srcset = fuente.srcset; img.src = fuente.src; img.alt = fuente.alt;
         texto.textContent = fuente.alt;
         visor.showModal();
       });
@@ -1244,6 +1249,8 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
   const iniciar = async () => {
     const db = await window.claude?.use?.('db');
     if (!db) return;
+    // Acá se ven las fotos originales: las variantes no siguen a una foto cambiada ni a un tamaño nuevo
+    fotos().forEach((img) => img.removeAttribute('srcset'));
     const ref = db.doc('ediciones/sitio');
     let guardado = {};
     try {
