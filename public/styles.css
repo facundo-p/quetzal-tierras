@@ -432,7 +432,6 @@ a { color: inherit; }
 .mapa__contorno use { fill: none; stroke: #231E1B; stroke-width: 5; stroke-linejoin: round; }
 .mapa__trazo use { fill: none; stroke: #231E1B; stroke-width: 1; stroke-opacity: .45; stroke-linejoin: round; }
 .mapa__nombres text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; text-anchor: middle; }
-.mapa__nombres text.con-pin { transform: translateY(34px); }
 .mapa__lavados, .mapa__limites, .mapa__contorno, .mapa__trazo, .mapa__nombres, .mapa__extra { pointer-events: none; }
 .mapa__extra text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; }
 .mapa__extra .tinta { fill: none; stroke: #231E1B; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }

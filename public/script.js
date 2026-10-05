@@ -258,14 +258,16 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const pinDe = new Map();
     const avisoPrueba = document.querySelector('.mapa__aviso');
 
-    // Varios puntos en una provincia se reparten alrededor del centro sin taparse
+    // Varios puntos en una provincia se reparten alrededor del centro sin taparse; el nombre baja hasta debajo del último
+    const DESPEGUE_NOMBRE = 12; // entre el pin más bajo y el nombre de la provincia, en unidades del mapa
     const ubicar = () => {
       const escala = svg.getBoundingClientRect().width / vb.width;
       if (!escala) return;
-      for (const { pin, base, i, n } of pines) {
+      const bajos = new Map();
+      for (const { pin, base, i, n, nombre } of pines) {
         let [x, y] = base;
+        const u = pin.offsetWidth / escala;
         if (n > 1) {
-          const u = pin.offsetWidth / escala;
           const r = n === 2 ? u * .56 : (u * .6) / Math.sin(Math.PI / n);
           const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : -Math.PI / 2);
           x += Math.cos(a) * r;
@@ -273,14 +275,16 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         }
         pin.style.left = `${(x / vb.width) * 100}%`;
         pin.style.top = `${(y / vb.height) * 100}%`;
+        if (nombre) bajos.set(nombre, Math.max(bajos.get(nombre) ?? 0, y - base[1] + u / 2));
       }
+      bajos.forEach((bajo, el) => { el.style.transform = `translateY(${bajo + DESPEGUE_NOMBRE}px)`; });
     };
 
     // Puntos del mapa y acuarela de cada provincia, a partir de las pastillas (se rehace si se editan las tierras)
     const dibujarPuntos = () => {
       capaPines.replaceChildren();
       lavados.replaceChildren();
-      nombres.forEach((el) => el.classList.remove('con-pin'));
+      nombres.forEach((el) => el.style.removeProperty('transform'));
       pines.length = 0;
       pinDe.clear();
       for (const p of pastillas) {
@@ -312,7 +316,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
           capa.setAttribute('transform', `translate(${k * 1.6} ${k * -1.2})`);
           capa.style.fill = colorDe(p);
           lavados.append(capa);
-          nombres.get(p.dataset.provincia)?.classList.add('con-pin');
         }
         const pin = document.createElement('button');
         pin.type = 'button';
@@ -331,7 +334,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         capaPines.append(pin);
         pinDe.set(p, pin);
         const grupo = grupos.get(p.dataset.provincia) || [p];
-        pines.push({ pin, base, i: grupo.indexOf(p), n: grupo.length });
+        // Si el pin va en el centro de la provincia, su nombre se corre abajo
+        const nombre = prov && !(p.dataset.lat && p.dataset.lon) ? nombres.get(p.dataset.provincia) : null;
+        pines.push({ pin, base, i: grupo.indexOf(p), n: grupo.length, nombre });
       }
       ubicar();
       // Cuando todas las tierras tienen su provincia confirmada, se va el aviso de prueba
