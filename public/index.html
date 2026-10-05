@@ -4,15 +4,57 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quetzal · Dafne Ferreyra — Nuestro territorio es arte</title>
-  <meta name="description" content="Obra y proceso de Quetzal · Dafne Ferreyra: pinturas con tierras y pigmentos naturales recolectados en distintas provincias de Argentina.">
+  <meta name="description" content="Quetzal · Dafne Ferreyra pinta con tierras y pigmentos naturales recolectados en provincias de Argentina. Talleres y kits para pintar con tierra.">
+  <!-- Vista previa al compartir el link. Las URL van absolutas: son las de staging hasta tener el dominio final (ver README) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:site_name" content="Quetzal · Nuestro territorio es arte">
   <meta property="og:title" content="Quetzal · Dafne Ferreyra — Nuestro territorio es arte">
-  <meta property="og:description" content="Un recorrido de la experimentación con los suelos.">
-  <meta property="og:image" content="img/hero-roca-roja.jpg">
+  <meta property="og:description" content="Pinturas con tierras y pigmentos naturales recolectados en Argentina. Talleres y kits para pintar con tierra.">
+  <meta property="og:image" content="https://quetzal-staging.vercel.app/img/og-quetzal.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="«Nuestro territorio es arte», junto a una foto de Dafne agachada sobre una ladera de roca roja">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": "https://quetzal-staging.vercel.app/#dafne",
+        "name": "Dafne Ferreyra",
+        "alternateName": "Quetzal",
+        "jobTitle": "Artista",
+        "description": "Pinta con tierras y pigmentos naturales que recolecta en provincias de Argentina.",
+        "knowsAbout": ["pigmentos naturales", "pintura con tierras", "acuarela de tierra"],
+        "image": "https://quetzal-staging.vercel.app/img/hero-roca-roja.jpg"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://quetzal-staging.vercel.app/#sitio",
+        "url": "https://quetzal-staging.vercel.app/",
+        "name": "Quetzal · Nuestro territorio es arte",
+        "inLanguage": "es-AR",
+        "author": { "@id": "https://quetzal-staging.vercel.app/#dafne" }
+      },
+      {
+        "@type": "Course",
+        "name": "Taller de pintura con tierras",
+        "description": "Recolectar la tierra, decantarla y convertirla en pintura: el proceso completo, en un taller con Dafne Ferreyra.",
+        "provider": { "@id": "https://quetzal-staging.vercel.app/#dafne" },
+        "inLanguage": "es"
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='7' fill='%23C9C2B6'/%3E%3Crect y='7' width='32' height='6' fill='%23CDBDA3'/%3E%3Crect y='13' width='32' height='6' fill='%235A5E47'/%3E%3Crect y='19' width='32' height='6' fill='%238B472E'/%3E%3Crect y='25' width='32' height='7' fill='%23271A13'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Tipografías de sus Canva: Fahkwang y Poppins. Migra (títulos) es paga: mientras tanto, Gloock + Playfair itálica. -->
-  <link href="https://fonts.googleapis.com/css2?family=Fahkwang:ital,wght@0,200;0,300;1,200;1,300&family=Gloock&family=Playfair+Display:ital,wght@1,800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Sacramento&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fahkwang:ital,wght@0,200;0,300;1,200;1,300&family=Gloock&family=Playfair+Display:ital,wght@1,800&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <!-- Sacramento solo escribe el logo: se pide con esas letras nada más -->
+  <link href="https://fonts.googleapis.com/css2?family=Sacramento&text=Quetzal&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>

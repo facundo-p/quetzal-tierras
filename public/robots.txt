@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://quetzal-staging.vercel.app/sitemap.xml
