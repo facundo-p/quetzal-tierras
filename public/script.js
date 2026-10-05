@@ -1070,6 +1070,8 @@ const MODOS_CINTAS = {
 };
 const SEPARACION_CINTAS = .03; // entre cintas sueltas, por el lado menor de la portada
 const SOLAPE_FILA = .35; // en fila, cada cinta arranca sobre este tramo de la anterior
+// Con el quetzal, las cintas son su cola: más finas, más juntas y un poco más cortas
+const COLA = { sola: { largo: 1, ancho: 1, abre: 1 }, quetzal: { largo: .85, ancho: .55, abre: .5 } };
 const DEMORA_PUNTA = 45; // ms en que la punta recorre casi dos tercios de lo que le falta: llega sin pasarse, no rebota
 const VELOCIDAD_PUNTA = 2.5; // px/ms como máximo
 const TANGENTE = 16; // px a cada lado para la dirección del camino: más, y el costado gira más suave en las curvas
@@ -1083,17 +1085,33 @@ const ESPERA_TOQUE = 350; // ms con el dedo quieto hasta que se sueltan
 const TOLERANCIA_TOQUE = 10; // px: si el dedo se mueve más antes de eso, es para bajar la página
 const TOQUE_RECIENTE = 700; // ms: el clic que el celular manda después de un toque no cuenta
 const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const CAIDA_COLA = 1.2; // 1/s: con el quetzal, lo rápido que el camino vuelve a colgar
 
 // La punta del camino se acerca al puntero; el camino guarda solo lo que las cintas necesitan
 function avanzarCamino(s, dt) {
   const [x, y] = s.cabeza, [ox, oy] = s.puntero, falta = Math.hypot(ox - x, oy - y);
   const paso = Math.min(falta * (1 - Math.exp(-dt / DEMORA_PUNTA)), VELOCIDAD_PUNTA * dt);
   if (falta) s.cabeza = [x + ((ox - x) * paso) / falta, y + ((oy - y) * paso) / falta];
+  sumarAlRastro(s);
+  return paso;
+}
+function sumarAlRastro(s) {
   const r = s.rastro, n = r.length;
   if (Math.hypot(s.cabeza[0] - r[n - 2][0], s.cabeza[1] - r[n - 2][1]) < PASO_RASTRO) r[n - 1] = s.cabeza;
   else r.push(s.cabeza);
   s.rastro = ultimoTramo(r, s.largoCamino);
-  return paso;
+}
+// Con el quetzal, la punta del camino es su rabadilla: las cintas son su cola y de a poco cuelgan, como plumas
+function llevarCamino(s, dt, rabadilla) {
+  s.cabeza = rabadilla;
+  sumarAlRastro(s);
+  const r = s.rastro, k = 1 - Math.exp((-CAIDA_COLA * dt) / 1000);
+  const tramos = r.slice(0, -1).map((p, i) => [p[0] - r[i + 1][0], p[1] - r[i + 1][1]]);
+  for (let i = r.length - 2; i >= 0; i--) {
+    const [dx, dy] = tramos[i], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const b = a + Math.atan2(Math.sin(Math.PI / 2 - a), Math.cos(Math.PI / 2 - a)) * k;
+    r[i] = [r[i + 1][0] + Math.cos(b) * l, r[i + 1][1] + Math.sin(b) * l];
+  }
 }
 // Eje de una cinta suelta: su tramo del camino, corrido a un costado
 function ejeSobreCamino(c, s, pts, ac) {
@@ -1101,14 +1119,14 @@ function ejeSobreCamino(c, s, pts, ac) {
   return Array.from({ length: n + 1 }, (_, i) => {
     const u = 1 - i / n, d = total - c.atras - c.largoSuelta * u;
     const p = puntoA(pts, ac, d), a = puntoA(pts, ac, d - TANGENTE), b = puntoA(pts, ac, d + TANGENTE);
-    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lado = s.modo.lado(c.lugar, u) * s.separacion;
+    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lado = s.modo.lado(c.lugar, u) * s.separacion * s.cola.abre;
     return [p[0] - ((b[1] - a[1]) / dl) * lado, p[1] + ((b[0] - a[0]) / dl) * lado];
   });
 }
 // Al soltarse, el camino de partida es el de la cinta del medio, llevado hasta el puntero (y estirado si no alcanza)
-function caminoDePartida(s) {
+function caminoDePartida(s, [fx, fy] = s.puntero) {
   const eje = s.cintas[s.cintas.length >> 1].reposo.eje, [px, py] = eje.at(-1);
-  const pts = eje.map(([x, y]) => [x + s.puntero[0] - px, y + s.puntero[1] - py]);
+  const pts = eje.map(([x, y]) => [x + fx - px, y + fy - py]);
   const falta = s.largoCamino - largos(pts).at(-1), [a, b] = pts, l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
   if (falta > 0) pts.unshift([a[0] + ((a[0] - b[0]) / l) * falta, a[1] + ((a[1] - b[1]) / l) * falta]);
   return pts;
@@ -1144,6 +1162,7 @@ function caminoDePartida(s) {
       lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
       ctx = lienzo.getContext('2d'); pinceles = null;
       cancelAnimationFrame(pedido); pedido = 0; s.estado = 'reposo'; delete portada.dataset.siguiendo;
+      if (s.conQuetzal) { window.quetzalPortada?.volver(); s.conQuetzal = false; }
       s.separacion = Math.min(W, H) * SEPARACION_CINTAS;
       const colores = Object.values(PIGMENTOS_VIVOS);
       s.cintas = colores.map((color, k) => {
@@ -1165,9 +1184,15 @@ function caminoDePartida(s) {
       });
       return falta;
     };
+    // Del lienzo a la pantalla y al revés: el quetzal vuela en la pantalla
+    const delLienzo = ([x, y]) => { const r = lienzo.getBoundingClientRect(); return [x + r.left, y + r.top]; };
+    const aLienzo = ([x, y]) => { const r = lienzo.getBoundingClientRect(); return [x - r.left, y - r.top]; };
     const seguir = (dt, ahora) => {
-      const movida = avanzarCamino(s, dt), ac = largos(s.rastro);
-      const llegando = transicion(ahora, DURACION_SALIDA, ESCALON_SALIDA, (c) => ejeSobreCamino(c, s, s.rastro, ac), s.modo.ancho);
+      // Con el quetzal, él lleva la punta; siempre aletea, así que la cola nunca queda quieta
+      const rabadilla = s.conQuetzal && window.quetzalPortada?.ancla(ahora);
+      if (rabadilla) llevarCamino(s, dt, aLienzo(rabadilla));
+      const movida = rabadilla ? Infinity : avanzarCamino(s, dt), ac = largos(s.rastro);
+      const llegando = transicion(ahora, DURACION_SALIDA, ESCALON_SALIDA, (c) => ejeSobreCamino(c, s, s.rastro, ac), s.modo.ancho * s.cola.ancho);
       return llegando || movida > QUIETA;
     };
     const volverPaso = (ahora) => {
@@ -1184,21 +1209,26 @@ function caminoDePartida(s) {
     };
     const pedirCuadro = () => { pedido ||= requestAnimationFrame(cuadro); };
 
-    const soltarCintas = () => {
+    const soltarCintas = (conDedo = false) => {
       pinceles ??= crearPinceles();
       s.modo = MODOS_CINTAS[raiz.dataset.cintas] ?? MODOS_CINTAS.abanico;
+      s.conQuetzal = window.quetzalPortada?.despegar(() => delLienzo(s.puntero), conDedo) ?? false;
+      s.cola = s.conQuetzal ? COLA.quetzal : COLA.sola;
       let atras = 0;
       s.cintas.forEach((c) => {
         c.salida = c.eje; c.factorDesde = c.factor;
-        c.largoSuelta = c.largoReposo * s.modo.largo;
+        c.largoSuelta = c.largoReposo * s.modo.largo * s.cola.largo;
         c.atras = s.modo.enFila ? atras : 0;
         atras += c.largoSuelta * (1 - SOLAPE_FILA);
       });
       s.largoCamino = Math.max(...s.cintas.map((c) => c.atras + c.largoSuelta)) + TANGENTE;
-      s.rastro = caminoDePartida(s); s.cabeza = s.rastro.at(-1);
+      const rabadilla = s.conQuetzal && window.quetzalPortada.ancla();
+      s.rastro = caminoDePartida(s, rabadilla ? aLienzo(rabadilla) : s.puntero); s.cabeza = s.rastro.at(-1);
       s.desde = performance.now(); s.estado = 'siguiendo'; portada.dataset.siguiendo = ''; pedirCuadro();
     };
     const volver = () => {
+      if (s.conQuetzal) window.quetzalPortada?.volver();
+      s.conQuetzal = false;
       s.cintas.forEach((c) => { c.salida = c.eje; c.factorDesde = c.factor; });
       s.desde = performance.now(); s.estado = 'volviendo'; delete portada.dataset.siguiendo; pedirCuadro();
     };
@@ -1228,7 +1258,7 @@ function caminoDePartida(s) {
         alTocar();
         if (e.touches.length !== 1 || !sePueden()) return;
         inicio = [e.touches[0].clientX, e.touches[0].clientY];
-        espera = setTimeout(() => { espera = 0; apuntar(...inicio); soltarCintas(); }, ESPERA_TOQUE);
+        espera = setTimeout(() => { espera = 0; apuntar(...inicio); soltarCintas(true); }, ESPERA_TOQUE);
       }, { passive: true });
       texto.addEventListener('touchmove', (e) => {
         const { clientX: x, clientY: y } = e.touches[0];
