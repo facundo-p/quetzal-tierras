@@ -1808,3 +1808,14 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
   };
   iniciar();
 }
+
+/* ---------- Adornos que se prenden y apagan en config.js ---------- */
+// Se piden con la página ya cargada y con prioridad baja: no le sacan ancho de banda a la portada
+const ADORNOS = { quetzal: ['perchas', 'dibujo', 'rig', 'vuelo'].map((nombre) => `quetzal/${nombre}.js`) };
+{
+  const prendidos = typeof CONFIG === 'undefined' ? [] : Object.keys(ADORNOS).filter((adorno) => CONFIG[adorno]);
+  const cargar = () => prendidos.flatMap((adorno) => ADORNOS[adorno]).forEach((src) => {
+    document.head.append(Object.assign(document.createElement('script'), { src, async: false, fetchPriority: 'low' }));
+  });
+  if (document.readyState === 'complete') cargar(); else addEventListener('load', cargar, { once: true });
+}

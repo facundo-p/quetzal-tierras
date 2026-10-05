@@ -34,6 +34,7 @@
   --pestana-fusion: 10px; /* cuánto entra la pestaña actual en la página */
   --recorrido-frasco: 70vh; /* scroll que lleva decantar el frasco */
   --frasco-alto: 38svh; /* tope para que la escena del frasco entre en pantallas bajas */
+  --quetzal-boton: 3.5rem; /* lo que se toca del quetzal: el cuerpo, sin la cola */
   --pestana-rasgado: 9px; /* ancho del borde desgarrado de las pestañas */
   --medida: 60ch;
   --margen: clamp(1.25rem, 5vw, 5rem);
@@ -693,7 +694,7 @@ a { color: inherit; }
 }
 
 @media (max-width: 760px) {
-  :root { --testigo: 0px; }
+  :root { --testigo: 0px; --quetzal-boton: 3rem; }
   body { padding-top: var(--testigo-alto); }
   .estrato { scroll-margin-top: var(--testigo-alto); }
   h3 { font-size: 1.625rem; }
@@ -1092,6 +1093,17 @@ a { color: inherit; }
   .editar__barra { top: calc(var(--testigo-alto) + .5rem); }
 }
 @media (prefers-reduced-motion: reduce) { .cintas { animation: none; } }
+
+/* ---------- El quetzal ---------- */
+/* Lo lleva la página (no es fijo): posado no tiembla al bajar. Va sobre todo, menos el grano del papel y los paneles. */
+.quetzal { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; will-change: transform; }
+.quetzal__boton {
+  position: absolute; left: 0; top: 0; z-index: 26;
+  width: var(--quetzal-boton); height: var(--quetzal-boton); padding: 0;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+/* Pasa por fondos claros y oscuros: el anillo lleva los dos tonos */
+.quetzal__boton:focus-visible { outline: 2px solid var(--hueso); outline-offset: 0; box-shadow: 0 0 0 4px var(--tinta); }
 
 /* Ramitas: madera oscura sobre fondos claros, madera seca clara sobre fondos oscuros */
 .ramita g { fill: var(--ramita-madera, #3B2A1E); }
