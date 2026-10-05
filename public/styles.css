@@ -900,10 +900,14 @@ a { color: inherit; }
 .estrato--creacion { --tex: url("img/texturas/revoque-rojo.jpg"); --mosaico: url("img/texturas/revoque-rojo-mosaico.jpg"); --velo: rgba(238, 232, 222, .45); }
 .estrato--taller { --tex: url("img/texturas/tierra-agrietada.jpg"); --mosaico: url("img/texturas/tierra-agrietada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
 .estrato--arte, .estrato--roca { --tex: url("img/texturas/arena-moteada.jpg"); --mosaico: url("img/texturas/arena-moteada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
+:root { --tex-pastilla: url("img/texturas/arena-moteada-320.jpg"); }
+/* Cada sección pide sus texturas al acercarse a la pantalla (data-cerca): la portada carga primero */
+.estrato:not([data-cerca]) { --tex: none; --mosaico: none; --tex-pastilla: none; }
+.estrato:not([data-cerca]) > .veta { --veta-tex: none; }
 .estrato__cuerpo { position: relative; z-index: 1; }
 .estrato::after {
   content: ""; position: absolute; left: 0; right: 0; top: -39px; bottom: 0; z-index: 0; pointer-events: none;
-  background: var(--mosaico) 0 0 / 800px auto repeat;
+  background-size: 800px auto;
   mix-blend-mode: soft-light; opacity: var(--fondo-textura);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
@@ -913,20 +917,19 @@ a { color: inherit; }
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
 }
 .estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
-.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal.jpg"); }
-.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada.jpg"); }
-.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris.jpg"); }
-.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); }
-.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); }
+.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal-320.jpg"); }
+.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada-320.jpg"); }
+.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris-320.jpg"); }
+.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo-320.jpg"); }
+.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada-320.jpg"); }
 
 /* Pestañas del testigo: la textura con la misma intensidad que el fondo de las secciones, así la actual se funde */
 .testigo a { isolation: isolate; }
 .testigo a::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: var(--tex-nav) center / cover;
+  background-position: center; background-size: cover;
   mix-blend-mode: soft-light; opacity: var(--fondo-textura);
 }
-.testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
 .testigo span { position: relative; z-index: 1; }
 
 /* Sutil: la banda de la portada */
@@ -942,8 +945,11 @@ a { color: inherit; }
 :root[data-texturas="1.5"] { --fondo-textura: .25; }
 :root[data-texturas="2"] { --fondo-textura: .5; }
 :root[data-texturas="3"] { --fondo-textura: 1; }
+:root:not([data-texturas="0"], [data-texturas="1"]) .estrato::after { background-image: var(--mosaico); }
+:root[data-cargada]:not([data-texturas="0"], [data-texturas="1"]) .testigo a::after { background-image: var(--tex-nav); }
+:root:not([data-texturas="0"], [data-texturas="1"]) .testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
 :root:not([data-texturas="0"], [data-texturas="1"]) .pastilla__color {
-  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
+  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), var(--tex-pastilla);
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
 
@@ -996,7 +1002,7 @@ a { color: inherit; }
 .estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: url("img/texturas/tierra-agrietada.jpg"); }
 .estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: url("img/texturas/ocre-y-cal.jpg"); }
 .estrato--arte > .veta { --veta-tex: url("img/texturas/revoque-rojo.jpg"); }
-:root:not([data-texturas="0"]) .veta { background: var(--veta-tex) center / 560px auto; }
+:root:not([data-texturas="0"]) .veta { background-image: var(--veta-tex); background-position: center; background-size: 560px auto; }
 
 /* ---------- Portada: cintas de acuarela ---------- */
 .cintas {
@@ -1015,7 +1021,7 @@ a { color: inherit; }
 .revoque { max-width: 44rem; filter: drop-shadow(0 16px 24px rgba(20, 12, 8, .38)); }
 .revoque__placa {
   padding: clamp(1.6rem, 3.2vw, 2.6rem) clamp(1.5rem, 3.6vw, 3rem);
-  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), url("img/texturas/revoque-gris.jpg") center / 640px auto;
+  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), var(--tex) center / 640px auto; /* el revoque gris de Esencia */
   background-color: #E7E2DA;
   color: var(--tinta);
 }

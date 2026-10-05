@@ -138,6 +138,31 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
   if (img.complete && img.naturalWidth) aplicar();
 }
 
+/* ---------- Texturas: cada sección las pide al acercarse a la pantalla ---------- */
+// Hasta que carga la página, solo las secciones en pantalla: la portada va primero
+{
+  const ANTICIPO_TEXTURAS = '100%'; // una pantalla antes de llegar
+  const secciones = [...document.querySelectorAll('.estrato')];
+  let cargada = false;
+  const enPantalla = (r) => r.bottom > 0 && r.top < innerHeight;
+  const observer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting || !(cargada || enPantalla(e.boundingClientRect))) continue;
+      e.target.dataset.cerca = '';
+      observer.unobserve(e.target);
+    }
+  }, { rootMargin: `${ANTICIPO_TEXTURAS} 0px` });
+  secciones.forEach((s) => observer.observe(s));
+  const alCargar = () => {
+    cargada = true;
+    document.documentElement.dataset.cargada = '';
+    // Las que ya estaban cerca esperaban la carga: observarlas de nuevo vuelve a avisar
+    secciones.filter((s) => !s.hasAttribute('data-cerca')).forEach((s) => { observer.unobserve(s); observer.observe(s); });
+  };
+  if (document.readyState === 'complete') alCargar();
+  else addEventListener('load', alCargar, { once: true });
+}
+
 /* ---------- Testigo de suelo: estrato actual ---------- */
 {
   const testigo = document.querySelector('.testigo');
@@ -152,7 +177,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     links.forEach((a) => a.removeAttribute('aria-current'));
     const actual = [...enVista].pop(); // al volver a la portada ningún estrato queda marcado
     if (actual) linkDe(actual)?.setAttribute('aria-current', 'true');
-    // La pestaña actual toma el color y la textura de la sección en pantalla (el taller no es como Creación)
+    // La pestaña actual toma el color y la textura de la sección en pantalla (el taller no es como Creación).
+    // Estando en pantalla ya está cerca: se marca acá, porque el orden entre observadores no está garantizado.
+    if (actual) actual.dataset.cerca = '';
     const estilo = actual && getComputedStyle(actual);
     for (const [prop, de] of [['--suelo-actual', '--suelo'], ['--tex-actual', '--tex']]) {
       if (estilo) testigo.style.setProperty(prop, estilo.getPropertyValue(de).trim());
