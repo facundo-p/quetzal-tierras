@@ -1053,6 +1053,14 @@ a { color: inherit; }
 .ramita--a { top: .25rem; left: 2%; width: clamp(9rem, 17vw, 15rem); transform: rotate(24deg); }
 .ramita--b { bottom: .25rem; right: 3%; width: clamp(10rem, 19vw, 17rem); transform: rotate(196deg); }
 .piedras--cita { bottom: -1.6rem; right: 17%; width: clamp(7rem, 12vw, 10.5rem); }
+/* La de la portada está a la vista al cargar: ahí se posa apenas sale de las cintas */
+.ramita--portada { z-index: 3; bottom: 6.5rem; left: 22%; width: clamp(9rem, 14vw, 11rem); transform: scaleX(-1) rotate(-8deg); }
+/* Una en cada unión entre estratos, del lado que no tiene texto: ahí se posa el quetzal */
+.ramita--naturaleza { top: -3rem; right: 9%; width: clamp(10rem, 18vw, 16rem); transform: rotate(-8deg); }
+.ramita--esencia { top: -1.4rem; right: 6%; width: clamp(10rem, 19vw, 17rem); transform: scaleX(-1) rotate(-4deg); }
+.ramita--creacion { top: -1.4rem; right: 10%; width: clamp(10rem, 18vw, 16rem); transform: rotate(-3deg); }
+.ramita--taller { top: -1.4rem; left: 38%; width: clamp(10rem, 18vw, 16rem); transform: scaleX(-1) rotate(-7deg); }
+.ramita--contacto { top: -1.6rem; right: 15%; width: clamp(10rem, 17vw, 15rem); transform: rotate(-5deg); }
 .piedras--pie { top: -3.2rem; right: 7%; width: clamp(7rem, 12vw, 10rem); }
 
 /* ---------- Modo edición ---------- */
@@ -1089,6 +1097,12 @@ a { color: inherit; }
   .ramita--borde { width: 8.5rem; top: -2.6rem; }
   .ramita--a { width: 7rem; top: .5rem; }
   .ramita--b { width: 8rem; }
+  .ramita--naturaleza, .ramita--esencia, .ramita--creacion, .ramita--taller, .ramita--contacto { width: 8.5rem; top: -1rem; }
+  .ramita--naturaleza { top: -2.6rem; }
+  /* Sobre el borde de la banda, a la derecha: la cola cae al costado del título */
+  .ramita--portada { top: calc(62svh - 1.6rem); bottom: auto; left: auto; right: .25rem; width: 7.5rem; transform: scaleX(-1) rotate(-3deg); }
+  .ramita--taller { left: auto; right: 6%; }
+  .ramita--contacto { right: auto; left: 4%; }
   .piedras--cita, .piedras--pie { width: 6.5rem; }
   .editar__barra { top: calc(var(--testigo-alto) + .5rem); }
 }
@@ -1104,6 +1118,8 @@ a { color: inherit; }
 }
 /* Pasa por fondos claros y oscuros: el anillo lleva los dos tonos */
 .quetzal__boton:focus-visible { outline: 2px solid var(--hueso); outline-offset: 0; box-shadow: 0 0 0 4px var(--tinta); }
+/* Con el quetzal prendido, tocar una ramita lo llama */
+[data-quetzal] .ramita { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Ramitas: madera oscura sobre fondos claros, madera seca clara sobre fondos oscuros */
 .ramita g { fill: var(--ramita-madera, #3B2A1E); }

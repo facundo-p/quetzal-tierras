@@ -1,15 +1,14 @@
-/* ---------- El quetzal: se posa en la portada y, si lo tocás, te acompaña ---------- */
+/* ---------- El quetzal: sale de las cintas de la portada y te acompaña de ramita en ramita ---------- */
 // Vive en un lienzo chico que la página lleva consigo: posado, al bajar no hay que redibujarlo y no tiembla.
-// Estados: oculto, volando (hacia una percha), posado y siguiendo (al puntero, con las cintas de cola).
-// Modos: en casa (la primera percha, la de la portada) o acompañando (la que se ve más cerca de lo que mirás).
-// Las perchas son los elementos con data-percha="fx": apoya las patas en su borde de arriba, a fx de su ancho.
-// data-percha-en="escritorio|celular" la deja para un solo diseño.
+// Estados: oculto, volando (hacia una percha, o afuera si se va), posado y siguiendo (al puntero, con las cintas de cola).
+// Al cargar no está. Lo traen las cintas o tocar una ramita; si lo tocás, se va.
+// Las perchas son las ramitas con data-percha="fx": apoya las patas en su borde de arriba, a fx de su ancho.
 
 const ESCALA_QUETZAL = { escritorio: .8, celular: .6 }; // px por unidad del dibujo
 const AUMENTO_SIGUIENDO = 1.3; // cuando te sigue, se acerca
 const ANGULO_TORSO = { posado: -1.05, cernido: -.8, subida: -.6, bajada: .5 };
 const PIE_POSADO = girar([0, 22], ANGULO_TORSO.posado); // las patas, desde el centro del cuerpo
-const ALTURA_OJOS = .42; // de la pantalla: acompañando, va a la percha que se ve más cerca de esta altura
+const ALTURA_OJOS = .42; // de la pantalla: va a la percha más cerca de esta altura, aunque quede fuera de la vista
 const HISTERESIS = .15; // de la pantalla: cambia de percha solo si otra queda bastante más cerca
 const REVISION = 200; // ms entre miradas a las perchas mientras se mueve la página
 // Vuelo leve: acelera y dobla de a poco, así que si la percha cambia en el aire corrige el rumbo en una curva.
@@ -27,9 +26,11 @@ const VAIVEN = 2.5; // unidades que sube el cuerpo con cada aletazo
 const PERSECUCION = { demora: 90, velocidad: 1700, arranque: 300 }; // ms, px/s y ms hasta tomar velocidad
 const DEDO_ARRIBA = 70; // px: con el dedo vuela por encima, para que se lo vea
 const GIRO = 75; // ms en ponerse de perfil al darse vuelta
-const SALUDO = 650; // ms que aletea en su lugar si lo tocás y no tiene adónde ir
+const SALUDO = 650; // ms que aletea en su lugar si lo llamás a la ramita donde ya está
 const ALTO_TOQUE = 10; // unidades sobre el centro del cuerpo: ahí va el botón, entre la cabeza y las patas
-const TITULO_QUETZAL = { casa: 'Tocalo y te acompaña', acompana: 'Tocalo y vuelve a la portada' };
+const NACER = .3; // de su tamaño: sale chiquito de las cintas y crece
+const SALIDA = { lado: 2, alto: .4 }; // al irse apunta a dos lienzos más allá del costado y a 40 % de pantalla más arriba
+const TITULO_RAMITA = 'Tocala y viene el quetzal';
 const PLUMAS_LARGAS = [ // largo en unidades; curva y deriva en radianes desde la vertical; corrida en unidades sobre la rabadilla
   { largo: 175, curva: .24, deriva: -.06, grosor: 1, corrida: 0 },
   { largo: 190, curva: -.19, deriva: .03, grosor: 1, corrida: 2 },
@@ -39,8 +40,8 @@ const ESLABONES = 24;
 const CAIDA_PLUMAS = 4; // 1/s: lo rápido que vuelven a colgar
 const ALCANCE = 245; // unidades desde el cuerpo hasta la punta de la pluma más larga, en cualquier pose
 const MARGEN_SOMBRA = 14; // px
-// Al cargar entra por la derecha, por encima de su percha (px), cuando las cintas se están secando (ms antes de que terminen)
-const LLEGADA = { alto: 160, antes: 900 };
+// Llamado desde una ramita, entra por el costado más cercano, tantos px por encima de ella
+const LLEGADA = { alto: 160 };
 const PARPADEO = { cada: [2200, 5500], dura: 160 };
 const MIRADA = { cada: [1500, 4000], atras: .18, duraAtras: [900, 1600] };
 const RESPIRO = 900; // ms del vaivén del cuerpo posado
@@ -59,28 +60,24 @@ const sombraEn = (h) => Object.fromEntries(Object.entries(SOMBRA_QUETZAL.posado)
 /* Perchas */
 const esCelular = () => matchMedia('(max-width: 760px)').matches;
 const escalaBase = () => ESCALA_QUETZAL[esCelular() ? 'celular' : 'escritorio'];
-const perchas = () => [...document.querySelectorAll('[data-percha]')].filter((el) => !el.dataset.perchaEn || el.dataset.perchaEn === (esCelular() ? 'celular' : 'escritorio'));
-const casa = () => perchas()[0];
+const perchas = () => [...document.querySelectorAll('[data-percha]')];
 // Dónde apoya las patas, en coordenadas de la página
 function patasEn(el) {
   const p = el && puntoDePercha(el, parseFloat(el.dataset.percha));
   return p && [p[0] + scrollX, p[1] + scrollY];
 }
-// Las fotos del sendero aparecen al llegar y se esconden al subir: cuenta la opacidad a la que van, no la de ahora
-function seVe(el) {
-  const transicion = el.getAnimations().find((a) => a.transitionProperty === 'opacity');
-  return parseFloat(transicion?.effect.getKeyframes().at(-1).opacity ?? getComputedStyle(el).opacity) > .05;
-}
-// La percha que se ve más cerca de la altura de los ojos. La de ahora se queda si la otra no está bastante más cerca:
+// La percha más cerca de la altura de los ojos. La de ahora se queda si la otra no está bastante más cerca:
 // así, entre dos parejas, no va y viene.
 function perchaCercana(actual) {
   const ojos = scrollY + innerHeight * ALTURA_OJOS;
-  const lista = perchas().filter(seVe).map((el) => ({ el, lejos: Math.abs((patasEn(el)?.[1] ?? Infinity) - ojos) })).filter((p) => p.lejos < Infinity);
-  if (!lista.length) return actual ?? casa();
+  const lista = perchas().map((el) => ({ el, lejos: Math.abs((patasEn(el)?.[1] ?? Infinity) - ojos) })).filter((p) => p.lejos < Infinity);
+  if (!lista.length) return actual;
   const mejor = lista.reduce((a, b) => (b.lejos < a.lejos ? b : a)), deAhora = lista.find((p) => p.el === actual);
   return deAhora && deAhora.lejos - mejor.lejos < innerHeight * HISTERESIS ? actual : mejor.el;
 }
-const destino = (q) => (q.modo === 'acompana' ? perchaCercana(q.vuelo?.el ?? q.percha) : casa());
+// La ramita que tocaste manda hasta que bajes o subas
+const destino = (q) => q.pedida ?? perchaCercana(q.vuelo?.el ?? q.percha);
+const yendose = (q) => q.estado === 'volando' && !q.vuelo.el;
 // Posado, el cuerpo queda sobre las patas; al darse vuelta gira sobre ellas
 const centroPosado = (q, [px, py], mira = q.giro) => [px - PIE_POSADO[0] * q.s * mira, py - PIE_POSADO[1] * q.s];
 // Posado mira hacia el medio de la página
@@ -89,7 +86,7 @@ const miraDesde = ([px]) => (px - scrollX < document.documentElement.clientWidth
 /* Estado y pose */
 function nuevoQuetzal() {
   return {
-    estado: 'oculto', modo: 'casa', x: 0, y: 0, vx: 0, vy: 0, vaiven: 0, s: escalaBase(), mira: -1, giro: -1, torso: ANGULO_TORSO.posado,
+    estado: 'oculto', pedida: null, x: 0, y: 0, vx: 0, vy: 0, vaiven: 0, s: escalaBase(), mira: -1, giro: -1, torso: ANGULO_TORSO.posado,
     cabeza: 0, cabezaHacia: 0, vuelta: 1, vueltaHacia: 1, aleteo: 0, abierta: 0, altura: 0, parpado: 0,
     planea: false, alasQuietas: false, rafagaHasta: 0, percha: null, vuelo: null, plumas: null, t: 0,
     proximaMirada: 0, proximoParpadeo: 0, parpadeoDesde: -Infinity, saludoDesde: -Infinity, objetivo: null, conDedo: false, desde: 0,
@@ -128,12 +125,12 @@ function asentarPlumas(q) {
 }
 
 /* Vuelo */
-// Si ya volaba, solo cambia de percha y conserva el impulso; posado, primero salta para arriba
-function volarA(q, el) {
-  const patas = patasEn(el);
+// Si ya volaba, solo cambia de percha y conserva el impulso; posado, primero salta para arriba.
+// Sin percha (el null) vuela hacia `patas` para irse.
+function volarA(q, el, patas = patasEn(el), mira = patas && miraDesde(patas)) {
   if (!patas) return;
   if (q.estado === 'posado') { const e = escalaBase(); [q.vx, q.vy] = [Math.sign(patas[0] - q.x) * VUELO.despegue * e * .5, -VUELO.despegue * e]; }
-  Object.assign(q, { estado: 'volando', percha: null, abierta: 1, vuelo: { el, patas, mira: miraDesde(patas) } });
+  Object.assign(q, { estado: 'volando', percha: null, abierta: 1, vuelo: { el, patas, mira } });
 }
 function volar(q, ahora, dt) {
   const v = q.vuelo;
@@ -189,7 +186,7 @@ function estarPosado(q, ahora, dt) {
   saludar(q, ahora, dt);
   mirarAlrededor(q, ahora);
 }
-// Si lo tocás y no tiene adónde ir, abre las alas y aletea en su lugar: te escuchó
+// Si lo llamás a la ramita donde ya está, abre las alas y aletea en su lugar: te escuchó
 function saludar(q, ahora, dt) {
   const t = (ahora - q.saludoDesde) / SALUDO;
   q.abierta = t >= 0 && t < 1 ? 1 : 0;
@@ -284,40 +281,59 @@ function dibujarQuetzalEn(vista, q) {
   ctx.clearRect(0, 0, lienzo.width, lienzo.height);
   dibujarConSombra(ctx, capa, dpr, P, pose, sombraEn(q.altura));
 }
-// Va después de la portada, que es donde vive, en el orden del teclado
+// Va después de la portada, de donde sale, en el orden del teclado
 function crearBoton() {
   const boton = document.createElement('button'), portada = document.querySelector('.portada');
-  Object.assign(boton, { type: 'button', className: 'quetzal__boton', hidden: true, title: TITULO_QUETZAL.casa });
-  boton.setAttribute('aria-label', 'Que el quetzal te acompañe');
-  boton.setAttribute('aria-pressed', 'false');
+  Object.assign(boton, { type: 'button', className: 'quetzal__boton', hidden: true, title: 'Tocalo y se va' });
+  boton.setAttribute('aria-label', 'Despedir al quetzal');
   if (portada) portada.after(boton); else document.body.append(boton);
   return boton;
 }
 // Viaja con el pájaro sin salirse de la página, que si no gana scroll de costado. No está hasta que llega,
-// mientras asoma por un costado ni mientras te sigue: ahí el clic es de las cintas.
+// mientras asoma por un costado, mientras se va ni mientras te sigue: ahí el clic es de las cintas.
 function moverBoton({ boton, medioBoton: m }, q) {
   const x = clamp(q.x, m, document.documentElement.clientWidth - m);
-  const oculto = q.estado === 'oculto' || q.estado === 'siguiendo' || Math.abs(x - q.x) > m;
+  const oculto = q.estado === 'oculto' || q.estado === 'siguiendo' || yendose(q) || Math.abs(x - q.x) > m;
   if (boton.hidden !== oculto) boton.hidden = oculto;
   boton.style.transform = `translate(${Math.round(x)}px, ${Math.round(q.y - ALTO_TOQUE * q.s)}px) translate(-50%, -50%)`;
+}
+
+// Las ramitas se pueden tocar para llamarlo: el CSS las prende con data-quetzal
+function prenderRamitas(llamar) {
+  document.documentElement.dataset.quetzal = '';
+  perchas().forEach((el) => {
+    const titulo = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    titulo.textContent = TITULO_RAMITA;
+    el.prepend(titulo);
+    // La de la portada no suelta las cintas
+    el.addEventListener('click', (e) => { e.stopPropagation(); llamar(el); });
+  });
 }
 
 {
   if (document.querySelector('[data-percha]')) {
     const q = nuevoQuetzal(), vista = crearVista(), { boton } = vista;
     let pedido = 0, salteo = false, espera = 0, revisado = 0;
-    const visible = () => q.estado !== 'oculto' && q.y + vista.radio > scrollY && q.y - vista.radio < scrollY + innerHeight;
+    const ancho = () => document.documentElement.clientWidth;
+    const visible = () => q.estado !== 'oculto' && q.y + vista.radio > scrollY && q.y - vista.radio < scrollY + innerHeight
+      && q.x + vista.radio > scrollX && q.x - vista.radio < scrollX + ancho();
     const enPantalla = () => {
       const x = q.x - scrollX, y = q.y - scrollY;
-      return q.estado !== 'oculto' && x > 0 && x < document.documentElement.clientWidth && y > 0 && y < innerHeight;
+      return q.estado !== 'oculto' && x > 0 && x < ancho() && y > 0 && y < innerHeight;
     };
     // Sin movimiento no hay cuadros que lo pinten al llegar a la vista: se lo dibuja siempre
     const dibujar = () => { moverBoton(vista, q); if (visible() || reducido) dibujarQuetzalEn(vista, q); };
+    const ocultar = () => {
+      Object.assign(q, { estado: 'oculto', vuelo: null, percha: null, pedida: null });
+      vista.ctx.clearRect(0, 0, vista.lienzo.width, vista.lienzo.height);
+      moverBoton(vista, q);
+    };
     const cuadro = (ahora) => {
       pedido = 0;
-      // En el aire sigue mirando: una foto que recién aparece puede quedarle más cerca
+      // En el aire sigue mirando: si bajaste, otra ramita le puede quedar más cerca
       if (q.estado === 'volando' && ahora - revisado > REVISION) { revisado = ahora; revisar(); }
       avanzarQuetzal(q, ahora);
+      if (yendose(q) && !visible()) { ocultar(); return; }
       const posado = q.estado === 'posado';
       // Posado y quieto se mueve poco: alcanza con un cuadro de cada dos
       if (!posado || q.abierta || (salteo = !salteo)) dibujar();
@@ -336,62 +352,71 @@ function moverBoton({ boton, medioBoton: m }, q) {
       dibujar();
     };
     const revisar = () => {
-      if (q.modo !== 'acompana' || q.estado === 'oculto' || q.estado === 'siguiendo') return;
+      if (q.estado === 'oculto' || q.estado === 'siguiendo' || yendose(q)) return;
       const el = destino(q);
       if (el !== (q.vuelo?.el ?? q.percha)) irA(el);
     };
-    // Un toque lo manda a acompañarte o de vuelta a la portada
-    const tocar = () => {
-      q.modo = q.modo === 'acompana' ? 'casa' : 'acompana';
-      boton.setAttribute('aria-pressed', String(q.modo === 'acompana'));
-      boton.title = TITULO_QUETZAL[q.modo];
-      const el = destino(q);
-      if (el !== (q.vuelo?.el ?? q.percha)) irA(el);
-      else if (q.estado === 'posado' && !reducido) { q.saludoDesde = performance.now(); pedirCuadro(); }
-    };
-    boton.addEventListener('click', tocar);
+
+    // Si lo tocás, se va por el costado más cercano
+    boton.addEventListener('click', () => {
+      if (reducido) { ocultar(); return; }
+      const lado = q.x - scrollX < ancho() / 2 ? -1 : 1;
+      const afuera = [scrollX + (lado < 0 ? 0 : ancho()) + lado * SALIDA.lado * vista.radio, q.y - innerHeight * SALIDA.alto];
+      q.pedida = null;
+      volarA(q, null, afuera, lado);
+      pedirCuadro();
+    });
     boton.addEventListener('pointerenter', () => { q.proximoParpadeo = 0; pedirCuadro(); });
 
-    // Llega a la portada cuando las cintas se terminan de pintar
-    const llegar = () => {
-      const el = casa(), patas = patasEn(el), e = escalaBase();
-      if (q.estado !== 'oculto' || !patas) return;
-      Object.assign(q, { x: scrollX + document.documentElement.clientWidth + vista.radio, y: patas[1] - LLEGADA.alto, vx: -VUELO.velocidad * e, vy: 0, s: e, plumas: null });
-      irA(el);
+    // Si no está, entra volando por el costado más cercano a la ramita y un poco más arriba
+    const entrar = (el) => {
+      const patas = patasEn(el), e = escalaBase(), lado = patas[0] - scrollX < ancho() / 2 ? -1 : 1;
+      const x = scrollX + (lado < 0 ? 0 : ancho()) + lado * vista.radio;
+      Object.assign(q, { x, y: patas[1] - LLEGADA.alto, vx: -lado * VUELO.velocidad * e, vy: 0, s: e, plumas: null });
     };
-    const pintura = document.querySelector('.cintas')?.getAnimations() ?? [];
-    const falta = Math.max(0, ...pintura.map((a) => a.effect.getComputedTiming().endTime - (a.currentTime ?? 0)));
-    setTimeout(llegar, Math.max(0, falta - LLEGADA.antes));
+    // Tocar una ramita lo llama ahí; mientras te sigue con las cintas, no
+    prenderRamitas((el) => {
+      if (q.estado === 'siguiendo' || !patasEn(el)) return;
+      q.pedida = el;
+      if (q.percha === el && !reducido) { q.saludoDesde = performance.now(); pedirCuadro(); return; }
+      if (q.estado === 'oculto') entrar(el);
+      irA(el);
+    });
 
-    // Acompañando, mira las perchas mientras bajás y una vez más cuando parás
+    // Mira las perchas mientras bajás y una vez más cuando parás
     addEventListener('scroll', () => {
       if (q.estado === 'posado' && visible()) pedirCuadro();
-      if (q.modo !== 'acompana') return;
+      if (q.estado === 'oculto') return;
+      q.pedida = null;
       const ahora = performance.now();
       if (ahora - revisado > REVISION) { revisado = ahora; revisar(); }
       clearTimeout(espera);
       espera = setTimeout(revisar, REVISION);
     }, { passive: true });
-    // Al pasar de escritorio a celular puede quedarse sin su percha
+    // Al pasar de escritorio a celular las ramitas se mueven
     addEventListener('resize', () => {
       medirVista(vista);
       if (q.estado === 'oculto' || q.estado === 'siguiendo') return;
-      if (!perchas().includes(q.vuelo?.el ?? q.percha)) irA(destino(q));
-      else revisar();
+      revisar();
       avanzarQuetzal(q, performance.now());
       dibujar();
     });
 
     // Lo que usan las cintas de la portada: con el quetzal, ellas son su cola
     window.quetzalPortada = {
-      // Despega y persigue al puntero; objetivo() dice dónde está, en la pantalla. Si no se lo ve, las cintas van solas.
+      // Persigue al puntero; objetivo() dice dónde está, en la pantalla. Si no estaba a la vista, nace ahí de las cintas.
       despegar(objetivo, conDedo) {
-        if (reducido || !enPantalla()) return false;
-        Object.assign(q, { estado: 'siguiendo', objetivo, conDedo, desde: performance.now(), abierta: 1, percha: null, vuelo: null });
+        if (reducido) return false;
+        if (!enPantalla()) {
+          const [x, y] = objetivo(), e = escalaBase();
+          Object.assign(q, { x: x + scrollX, y: y + scrollY, vx: 0, vy: 0, s: e * NACER, plumas: null });
+        }
+        Object.assign(q, { estado: 'siguiendo', objetivo, conDedo, desde: performance.now(), abierta: 1, percha: null, vuelo: null, pedida: null });
         moverBoton(vista, q);
         pedirCuadro();
         return true;
       },
+      // Al soltarlo se va a la ramita más cercana
       volver() {
         if (q.estado === 'siguiendo') irA(destino(q));
       },
