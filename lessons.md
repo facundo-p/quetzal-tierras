@@ -20,6 +20,10 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 - **Lo absoluto que asoma por un costado agrega scroll horizontal, aunque esté transformado:** el lienzo del quetzal va limitado a `clientWidth` y su botón, encerrado en la página. Cuando el pájaro llegaba de afuera, el botón sumaba 242 px.
 - **Con `prefers-reduced-motion` no corre ningún cuadro:** lo que se dibuja en `requestAnimationFrame` también se tiene que dibujar cuando cambia. Si no, el quetzal no aparecía al cargar la página ya bajada.
 
+## Animación
+
+- **Darse vuelta según dónde queda el objetivo respecto de algo que se espeja al girar oscila:** el quetzal miraba si el puntero estaba detrás del pico; al girar, el pico saltaba al otro lado y volvía a girar cada cuadro. Decidir por la dirección en que se mueve, con una pausa entre vueltas.
+
 ## Git, GitHub y Vercel
 
 - **Nunca `git add -A`:** agregar por ruta y revisar `git diff --cached --name-only`.

@@ -23,14 +23,16 @@ const ALETEO_HZ = { crucero: 4, cernido: 6.5 };
 const RAFAGA = { aleteo: [500, 900], planeo: [350, 700] }; // ms: en crucero alterna aletazos y planeos
 const FASE_PLANEO = .97; // de la brazada: planea con las alas abiertas, apenas levantadas
 const VAIVEN = 2.5; // unidades que sube el cuerpo con cada aletazo
-const PERSECUCION = { demora: 90, velocidad: 1700, arranque: 300 }; // ms, px/s y ms hasta tomar velocidad
+// ms, px/s, ms hasta tomar velocidad y px del puntero desde los que ya llegó (y toma las cintas de cola)
+const PERSECUCION = { demora: 90, velocidad: 1700, arranque: 300, llego: 60 };
+// Persiguiendo, se da vuelta si vuela hacia atrás a más de `velocidad` unidades/s, y no más seguido que cada `pausa` ms.
+// Mirando dónde está el puntero no: al darse vuelta el pico salta al otro lado y volvía a girar enseguida (temblaba).
+const VIRAJE_PERSIGUIENDO = { velocidad: 120, pausa: 350 };
 const DEDO_ARRIBA = 70; // px: con el dedo vuela por encima, para que se lo vea
 const GIRO = 75; // ms en ponerse de perfil al darse vuelta
 const SALUDO = 650; // ms que aletea en su lugar si lo llamás a la ramita donde ya está
 const ALTO_TOQUE = 10; // unidades sobre el centro del cuerpo: ahí va el botón, entre la cabeza y las patas
-const NACER = .3; // de su tamaño: sale chiquito de las cintas y crece
 const SALIDA = { lado: 2, alto: .4 }; // al irse apunta a dos lienzos más allá del costado y a 40 % de pantalla más arriba
-const TITULO_RAMITA = 'Tocala y viene el quetzal';
 const PLUMAS_LARGAS = [ // largo en unidades; curva y deriva en radianes desde la vertical; corrida en unidades sobre la rabadilla
   { largo: 175, curva: .24, deriva: -.06, grosor: 1, corrida: 0 },
   { largo: 190, curva: -.19, deriva: .03, grosor: 1, corrida: 2 },
@@ -40,7 +42,7 @@ const ESLABONES = 24;
 const CAIDA_PLUMAS = 4; // 1/s: lo rápido que vuelven a colgar
 const ALCANCE = 245; // unidades desde el cuerpo hasta la punta de la pluma más larga, en cualquier pose
 const MARGEN_SOMBRA = 14; // px
-// Llamado desde una ramita, entra por el costado más cercano, tantos px por encima de ella
+// Si no está, entra por el costado más cercano a donde va, tantos px más arriba
 const LLEGADA = { alto: 160 };
 const PARPADEO = { cada: [2200, 5500], dura: 160 };
 const MIRADA = { cada: [1500, 4000], atras: .18, duraAtras: [900, 1600] };
@@ -90,7 +92,7 @@ function nuevoQuetzal() {
     estado: 'oculto', pedida: null, x: 0, y: 0, vx: 0, vy: 0, vaiven: 0, s: escalaBase(), mira: -1, giro: -1, torso: ANGULO_TORSO.posado,
     cabeza: 0, cabezaHacia: 0, vuelta: 1, vueltaHacia: 1, aleteo: 0, abierta: 0, altura: 0, parpado: 0,
     planea: false, alasQuietas: false, rafagaHasta: 0, percha: null, vuelo: null, plumas: null, t: 0,
-    proximaMirada: 0, proximoParpadeo: 0, parpadeoDesde: -Infinity, saludoDesde: -Infinity, objetivo: null, conDedo: false, desde: 0,
+    proximaMirada: 0, proximoParpadeo: 0, parpadeoDesde: -Infinity, saludoDesde: -Infinity, objetivo: null, conDedo: false, desde: 0, llegando: false, viraje: -Infinity,
   };
 }
 // La pose del dibujo, con el origen en [ox, oy]
@@ -215,11 +217,12 @@ function seguirPuntero(q, ahora, dt) {
   const dx = meta[0] - pico[0], dy = meta[1] - pico[1], falta = Math.hypot(dx, dy) || 1, e = escalaBase();
   const tope = ((PERSECUCION.velocidad * dt) / 1000) * clamp((ahora - q.desde) / PERSECUCION.arranque, .15, 1);
   const paso = pasoHacia(falta, dt, PERSECUCION.demora, tope);
+  if (falta < PERSECUCION.llego) q.llegando = false;
   q.x += (dx * paso) / falta; q.y += (dy * paso) / falta;
   [q.vx, q.vy] = [(dx * paso * 1000) / (falta * dt), (dy * paso * 1000) / (falta * dt)]; // para seguir viaje sin frenar en seco
   const crucero = clamp((paso * 1000) / dt / (CRUCERO * e));
   aletear(q, ahora, dt, crucero, false);
-  if (crucero > .25 ? Math.abs(dx) > falta * .3 && Math.sign(dx) !== q.mira : dx * q.mira < -10) q.mira = -q.mira;
+  if (q.vx * q.mira < -VIRAJE_PERSIGUIENDO.velocidad * e && ahora - q.viraje > VIRAJE_PERSIGUIENDO.pausa) { q.mira = -q.mira; q.viraje = ahora; }
   q.torso = acercar(q.torso, ANGULO_TORSO.cernido + (inclinacion(dx, dy) - ANGULO_TORSO.cernido) * crucero, dt, DEMORA.persiguiendo);
   q.s = acercar(q.s, e * AUMENTO_SIGUIENDO, dt, DEMORA.escala);
   q.altura = acercar(q.altura, 1, dt, DEMORA.altura);
@@ -285,7 +288,7 @@ function dibujarQuetzalEn(vista, q) {
 // Va después de la portada, de donde sale, en el orden del teclado
 function crearBoton() {
   const boton = document.createElement('button'), portada = document.querySelector('.portada');
-  Object.assign(boton, { type: 'button', className: 'quetzal__boton', hidden: true, title: 'Tocalo y se va' });
+  Object.assign(boton, { type: 'button', className: 'quetzal__boton', hidden: true });
   boton.setAttribute('aria-label', 'Despedir al quetzal');
   if (portada) portada.after(boton); else document.body.append(boton);
   return boton;
@@ -303,9 +306,6 @@ function moverBoton({ boton, medioBoton: m }, q) {
 function prenderRamitas(llamar) {
   document.documentElement.dataset.quetzal = '';
   perchas().forEach((el) => {
-    const titulo = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-    titulo.textContent = TITULO_RAMITA;
-    el.prepend(titulo);
     el.addEventListener('click', () => llamar(el));
   });
 }
@@ -368,18 +368,18 @@ function prenderRamitas(llamar) {
     });
     boton.addEventListener('pointerenter', () => { q.proximoParpadeo = 0; pedirCuadro(); });
 
-    // Si no está, entra volando por el costado más cercano a la ramita y un poco más arriba
-    const entrar = (el) => {
-      const patas = patasEn(el), e = escalaBase(), lado = patas[0] - scrollX < ancho() / 2 ? -1 : 1;
+    // Si no está, entra volando por el costado más cercano a donde va ([x, y] en la página) y un poco más arriba
+    const entrar = ([px, py]) => {
+      const e = escalaBase(), lado = px - scrollX < ancho() / 2 ? -1 : 1;
       const x = scrollX + (lado < 0 ? 0 : ancho()) + lado * vista.radio;
-      Object.assign(q, { x, y: patas[1] - LLEGADA.alto, vx: -lado * VUELO.velocidad * e, vy: 0, s: e, plumas: null });
+      Object.assign(q, { x, y: py - LLEGADA.alto, vx: -lado * VUELO.velocidad * e, vy: 0, s: e, mira: -lado, giro: -lado, plumas: null });
     };
     // Tocar una ramita lo llama ahí; mientras te sigue con las cintas o editás la página, no
     prenderRamitas((el) => {
       if (q.estado === 'siguiendo' || document.documentElement.classList.contains('editando') || !patasEn(el)) return;
       q.pedida = el;
       if (q.percha === el && !reducido) { q.saludoDesde = performance.now(); pedirCuadro(); return; }
-      if (q.estado === 'oculto') entrar(el);
+      if (q.estado === 'oculto') entrar(patasEn(el));
       irA(el);
     });
 
@@ -406,13 +406,11 @@ function prenderRamitas(llamar) {
 
     // Lo que usan las cintas de la portada: con el quetzal, ellas son su cola
     window.quetzalPortada = {
-      // Persigue al puntero; objetivo() dice dónde está, en la pantalla. Si no estaba a la vista, nace ahí de las cintas.
+      // Persigue al puntero; objetivo() dice dónde está, en la pantalla. Si no estaba a la vista, llega volando por un costado.
       despegar(objetivo, conDedo) {
         if (reducido) return false;
-        if (!enPantalla()) {
-          const [x, y] = objetivo(), e = escalaBase();
-          Object.assign(q, { x: x + scrollX, y: y + scrollY, vx: 0, vy: 0, s: e * NACER, plumas: null });
-        }
+        q.llegando = !enPantalla();
+        if (q.llegando) { const [x, y] = objetivo(); entrar([x + scrollX, y + scrollY]); }
         Object.assign(q, { estado: 'siguiendo', objetivo, conDedo, desde: performance.now(), abierta: 1, percha: null, vuelo: null, pedida: null });
         moverBoton(vista, q);
         pedirCuadro();
@@ -422,10 +420,12 @@ function prenderRamitas(llamar) {
       volver() {
         if (q.estado === 'siguiendo') irA(destino(q));
       },
-      // Su rabadilla en la pantalla, de donde salen las cintas; con `ahora`, primero avanza ese cuadro
+      // Su rabadilla en la pantalla, de donde salen las cintas; con `ahora`, primero avanza ese cuadro.
+      // Mientras llega no tiene: las cintas siguen solas al puntero.
       ancla(ahora) {
         if (q.estado !== 'siguiendo') return null;
         if (ahora) avanzarQuetzal(q, ahora);
+        if (q.llegando) return null;
         const [x, y] = anclaPlumas(poseDe(q));
         return [x - scrollX, y - scrollY];
       },

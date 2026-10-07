@@ -1102,6 +1102,7 @@ const TOLERANCIA_TOQUE = 10; // px: si el dedo se mueve más antes de eso, es pa
 const TOQUE_RECIENTE = 700; // ms: el clic que el celular manda después de un toque no cuenta
 const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const CAIDA_COLA = 1.2; // 1/s: con el quetzal, lo rápido que el camino vuelve a colgar
+const PRENDER_COLA = 250; // ms: cuando el quetzal llega, la punta del camino pasa a su rabadilla de a poco
 
 // La punta del camino se acerca al puntero; el camino guarda solo lo que las cintas necesitan
 function avanzarCamino(s, dt) {
@@ -1206,10 +1207,14 @@ function caminoDePartida(s, [fx, fy] = s.puntero) {
     const seguir = (dt, ahora) => {
       // Con el quetzal, él lleva la punta; siempre aletea, así que la cola nunca queda quieta
       const rabadilla = s.conQuetzal && window.quetzalPortada?.ancla(ahora);
-      if (rabadilla) llevarCamino(s, dt, aLienzo(rabadilla));
+      if (rabadilla) {
+        s.prendida ??= ahora;
+        llevarCamino(s, dt, mezclar(s.cabeza, aLienzo(rabadilla), clamp((ahora - s.prendida) / PRENDER_COLA)));
+      }
       const movida = rabadilla ? Infinity : avanzarCamino(s, dt), ac = largos(s.rastro);
       const llegando = transicion(ahora, DURACION_SALIDA, ESCALON_SALIDA, (c) => ejeSobreCamino(c, s, s.rastro, ac), s.modo.ancho * s.cola.ancho);
-      return llegando || movida > QUIETA;
+      // Mientras el quetzal viene, las cintas lo esperan aunque el puntero esté quieto
+      return llegando || s.conQuetzal || movida > QUIETA;
     };
     const volverPaso = (ahora) => {
       const falta = transicion(ahora, DURACION_VUELTA, ESCALON_VUELTA, (c) => c.reposo.eje, 1);
@@ -1239,6 +1244,7 @@ function caminoDePartida(s, [fx, fy] = s.puntero) {
       });
       s.largoCamino = Math.max(...s.cintas.map((c) => c.atras + c.largoSuelta)) + TANGENTE;
       const rabadilla = s.conQuetzal && window.quetzalPortada.ancla();
+      s.prendida = rabadilla ? -Infinity : null;
       s.rastro = caminoDePartida(s, rabadilla ? aLienzo(rabadilla) : s.puntero); s.cabeza = s.rastro.at(-1);
       s.desde = performance.now(); s.estado = 'siguiendo'; portada.dataset.siguiendo = ''; pedirCuadro();
     };

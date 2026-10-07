@@ -41,7 +41,8 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 
 - **Cintas de la portada:** con un clic, las acuarelas siguen al puntero como un trazo de pincel; otro clic (o Escape) las devuelve a su lugar. En el celular siguen al dedo mientras se mantiene apretado y vuelven al soltar.
 - **Quetzal:** un quetzal de papel pintado con sus pigmentos. Al cargar no está.
-  - Sale de las cintas de la portada: con ellas sueltas, son su cola y persigue al puntero. Al soltarlas se va a una ramita.
+  - Al soltar las cintas de la portada llega volando por el costado más cercano, las toma de cola y persigue al puntero. Al soltarlas se va a una ramita.
+  - Es un agregado discreto: sin carteles ni títulos que lo anuncien, para que el protagonista sea la obra.
   - Te acompaña de ramita en ramita: vuela a la más cerca de lo que estás mirando, aunque quede apenas fuera de la pantalla, y si bajás cambia de rumbo en el aire.
   - Si se lo toca, se va volando por el costado. Tocar una ramita lo llama ahí.
   - Hay una ramita en cada unión entre estratos. Las perchas son las ramitas con `data-percha="fx"`: apoya las patas en el borde de arriba de la rama, a `fx` de su ancho.
