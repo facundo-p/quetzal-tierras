@@ -917,7 +917,6 @@ a { color: inherit; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
 }
-.estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
 .testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal-320.jpg"); }
 .testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada-320.jpg"); }
 .testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris-320.jpg"); }
@@ -1105,17 +1104,20 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .cintas { animation: none; } }
 
 /* ---------- El quetzal ---------- */
-/* Lo lleva la página (no es fijo): posado no tiembla al bajar. Va sobre todo, menos el grano del papel y los paneles. */
+/* Lo lleva la página (no es fijo): posado no tiembla al bajar. Va sobre todo, menos el grano del papel y los paneles.
+   Su botón va debajo del testigo: si se posa detrás de la barra, el toque es para navegar. */
 .quetzal { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; will-change: transform; }
 .quetzal__boton {
-  position: absolute; left: 0; top: 0; z-index: 26;
+  position: absolute; left: 0; top: 0; z-index: 19;
   width: var(--quetzal-boton); height: var(--quetzal-boton); padding: 0;
   border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 /* Pasa por fondos claros y oscuros: el anillo lleva los dos tonos */
 .quetzal__boton:focus-visible { outline: 2px solid var(--hueso); outline-offset: 0; box-shadow: 0 0 0 4px var(--tinta); }
+/* Editando, no tapa las fotos que se cambian */
+.editando .quetzal__boton { visibility: hidden; }
 /* Con el quetzal prendido, tocar una ramita lo llama */
-[data-quetzal] .ramita { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-quetzal]:not(.editando) .ramita { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Ramitas: madera oscura sobre fondos claros, madera seca clara sobre fondos oscuros */
 .ramita g { fill: var(--ramita-madera, #3B2A1E); }

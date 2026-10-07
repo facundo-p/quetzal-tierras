@@ -2,12 +2,12 @@
 // Vive en un lienzo chico que la página lleva consigo: posado, al bajar no hay que redibujarlo y no tiembla.
 // Estados: oculto, volando (hacia una percha, o afuera si se va), posado y siguiendo (al puntero, con las cintas de cola).
 // Al cargar no está. Lo traen las cintas o tocar una ramita; si lo tocás, se va.
-// Las perchas son las ramitas con data-percha="fx": apoya las patas en su borde de arriba, a fx de su ancho.
+// Las perchas son las ramitas con data-percha="fx".
 
 const ESCALA_QUETZAL = { escritorio: .8, celular: .6 }; // px por unidad del dibujo
 const AUMENTO_SIGUIENDO = 1.3; // cuando te sigue, se acerca
 const ANGULO_TORSO = { posado: -1.05, cernido: -.8, subida: -.6, bajada: .5 };
-const PIE_POSADO = girar([0, 22], ANGULO_TORSO.posado); // las patas, desde el centro del cuerpo
+const PIE_POSADO = girar(ESQUELETO.apoyo, ANGULO_TORSO.posado); // las patas, desde el centro del cuerpo
 const ALTURA_OJOS = .42; // de la pantalla: va a la percha más cerca de esta altura, aunque quede fuera de la vista
 const HISTERESIS = .15; // de la pantalla: cambia de percha solo si otra queda bastante más cerca
 const REVISION = 200; // ms entre miradas a las perchas mientras se mueve la página
@@ -45,8 +45,9 @@ const LLEGADA = { alto: 160 };
 const PARPADEO = { cada: [2200, 5500], dura: 160 };
 const MIRADA = { cada: [1500, 4000], atras: .18, duraAtras: [900, 1600] };
 const RESPIRO = 900; // ms del vaivén del cuerpo posado
+// ms en acercarse a la postura, la altura de vuelo (su sombra) y el tamaño que tocan
+const DEMORA = { postura: 120, persiguiendo: 80, altura: 150, escala: 250 };
 const SOMBRA_QUETZAL = { posado: { alfa: .3, desenfoque: 5, bajada: 2.5 }, volando: { alfa: .2, desenfoque: 12, bajada: 10 } };
-const VUELTA = 2 * Math.PI;
 
 const entre = ([a, b]) => a + Math.random() * (b - a);
 const acercar = (v, hacia, dt, demora) => v + (hacia - v) * (1 - Math.exp(-dt / demora));
@@ -58,8 +59,8 @@ const inclinacion = (vx, vy) => clamp(Math.atan2(vy, Math.abs(vx)) * .6, ANGULO_
 const sombraEn = (h) => Object.fromEntries(Object.entries(SOMBRA_QUETZAL.posado).map(([k, v]) => [k, v + (SOMBRA_QUETZAL.volando[k] - v) * h]));
 
 /* Perchas */
-const esCelular = () => matchMedia('(max-width: 760px)').matches;
-const escalaBase = () => ESCALA_QUETZAL[esCelular() ? 'celular' : 'escritorio'];
+const pantallaCelular = matchMedia('(max-width: 760px)');
+const escalaBase = () => ESCALA_QUETZAL[pantallaCelular.matches ? 'celular' : 'escritorio'];
 const perchas = () => [...document.querySelectorAll('[data-percha]')];
 // Dónde apoya las patas, en coordenadas de la página
 function patasEn(el) {
@@ -158,9 +159,9 @@ function posturaEnVuelo(q, falta, ahora, dt) {
   if (cerca > 0) q.mira = q.vuelo.mira;
   else if (q.vx * q.mira < -VIRAJE * e) q.mira = -q.mira;
   const enVuelo = ANGULO_TORSO.cernido + (inclinacion(q.vx, q.vy) - ANGULO_TORSO.cernido) * crucero;
-  q.torso = acercar(q.torso, enVuelo + (ANGULO_TORSO.posado - enVuelo) * cerca, dt, 120);
-  q.altura = acercar(q.altura, 1 - cerca, dt, 150);
-  q.s = acercar(q.s, e, dt, 250);
+  q.torso = acercar(q.torso, enVuelo + (ANGULO_TORSO.posado - enVuelo) * cerca, dt, DEMORA.postura);
+  q.altura = acercar(q.altura, 1 - cerca, dt, DEMORA.altura);
+  q.s = acercar(q.s, e, dt, DEMORA.escala);
   aletear(q, ahora, dt, crucero, crucero > .8 && !cerca && q.vy > -rapidez * .4);
 }
 // La brazada es más rápida cuanto más lento va (se cierne). En crucero alterna aletazos y planeos: se ve liviano.
@@ -182,7 +183,7 @@ function estarPosado(q, ahora, dt) {
   const patas = patasEn(q.percha);
   if (patas) [q.x, q.y] = centroPosado(q, patas);
   q.torso = ANGULO_TORSO.posado + .012 * Math.sin(ahora / RESPIRO);
-  q.s = acercar(q.s, escalaBase(), dt, 250);
+  q.s = acercar(q.s, escalaBase(), dt, DEMORA.escala);
   saludar(q, ahora, dt);
   mirarAlrededor(q, ahora);
 }
@@ -213,21 +214,21 @@ function seguirPuntero(q, ahora, dt) {
   const [cx, cy] = q.objetivo(), pico = puntaDelPico(poseDe(q)), meta = [cx + scrollX, cy + scrollY - (q.conDedo ? DEDO_ARRIBA : 0)];
   const dx = meta[0] - pico[0], dy = meta[1] - pico[1], falta = Math.hypot(dx, dy) || 1, e = escalaBase();
   const tope = ((PERSECUCION.velocidad * dt) / 1000) * clamp((ahora - q.desde) / PERSECUCION.arranque, .15, 1);
-  const paso = Math.min(falta * (1 - Math.exp(-dt / PERSECUCION.demora)), tope);
+  const paso = pasoHacia(falta, dt, PERSECUCION.demora, tope);
   q.x += (dx * paso) / falta; q.y += (dy * paso) / falta;
   [q.vx, q.vy] = [(dx * paso * 1000) / (falta * dt), (dy * paso * 1000) / (falta * dt)]; // para seguir viaje sin frenar en seco
   const crucero = clamp((paso * 1000) / dt / (CRUCERO * e));
   aletear(q, ahora, dt, crucero, false);
   if (crucero > .25 ? Math.abs(dx) > falta * .3 && Math.sign(dx) !== q.mira : dx * q.mira < -10) q.mira = -q.mira;
-  q.torso = acercar(q.torso, ANGULO_TORSO.cernido + (inclinacion(dx, dy) - ANGULO_TORSO.cernido) * crucero, dt, 80);
-  q.s = acercar(q.s, e * AUMENTO_SIGUIENDO, dt, 250);
-  q.altura = acercar(q.altura, 1, dt, 150);
+  q.torso = acercar(q.torso, ANGULO_TORSO.cernido + (inclinacion(dx, dy) - ANGULO_TORSO.cernido) * crucero, dt, DEMORA.persiguiendo);
+  q.s = acercar(q.s, e * AUMENTO_SIGUIENDO, dt, DEMORA.escala);
+  q.altura = acercar(q.altura, 1, dt, DEMORA.altura);
 }
 
 // Lo que hace en cualquier estado: darse vuelta, la cabeza, pestañear y las plumas
 function comunes(q, ahora, dt) {
   if (q.estado !== 'posado' || q.abierta) { q.cabezaHacia = 0; q.vueltaHacia = 1; }
-  q.cabeza = acercar(q.cabeza, q.cabezaHacia, dt, 120);
+  q.cabeza = acercar(q.cabeza, q.cabezaHacia, dt, DEMORA.postura);
   q.vuelta = avanzarHacia(q.vuelta, q.vueltaHacia, dt / GIRO);
   q.giro = avanzarHacia(q.giro, q.mira, dt / GIRO);
   parpadear(q, ahora);
@@ -305,8 +306,7 @@ function prenderRamitas(llamar) {
     const titulo = document.createElementNS('http://www.w3.org/2000/svg', 'title');
     titulo.textContent = TITULO_RAMITA;
     el.prepend(titulo);
-    // La de la portada no suelta las cintas
-    el.addEventListener('click', (e) => { e.stopPropagation(); llamar(el); });
+    el.addEventListener('click', () => llamar(el));
   });
 }
 
@@ -374,9 +374,9 @@ function prenderRamitas(llamar) {
       const x = scrollX + (lado < 0 ? 0 : ancho()) + lado * vista.radio;
       Object.assign(q, { x, y: patas[1] - LLEGADA.alto, vx: -lado * VUELO.velocidad * e, vy: 0, s: e, plumas: null });
     };
-    // Tocar una ramita lo llama ahí; mientras te sigue con las cintas, no
+    // Tocar una ramita lo llama ahí; mientras te sigue con las cintas o editás la página, no
     prenderRamitas((el) => {
-      if (q.estado === 'siguiendo' || !patasEn(el)) return;
+      if (q.estado === 'siguiendo' || document.documentElement.classList.contains('editando') || !patasEn(el)) return;
       q.pedida = el;
       if (q.percha === el && !reducido) { q.saludoDesde = performance.now(); pedirCuadro(); return; }
       if (q.estado === 'oculto') entrar(el);
@@ -401,6 +401,8 @@ function prenderRamitas(llamar) {
       avanzarQuetzal(q, performance.now());
       dibujar();
     });
+    // Sin cuadros, posado no acompaña a su ramita si la página cambia de alto: un texto que se abre, una foto que carga
+    if (reducido) new ResizeObserver(() => { if (q.estado === 'posado') { avanzarQuetzal(q, performance.now()); dibujar(); } }).observe(document.body);
 
     // Lo que usan las cintas de la portada: con el quetzal, ellas son su cola
     window.quetzalPortada = {
