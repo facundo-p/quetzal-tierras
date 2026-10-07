@@ -1,5 +1,9 @@
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// De a a b por el lado más corto, entre -π y π
+const diferenciaAngular = (b, a) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// Cuánto se acerca a algo que está a `falta` en este cuadro: con demora exponencial y sin pasar de `tope`
+const pasoHacia = (falta, dt, demora, tope) => Math.min(falta * (1 - Math.exp(-dt / demora)), tope);
 
 // Pseudoaleatorio con semilla: el frasco, las pinceladas y los bordes de papel se ven igual en cada visita.
 function semilla(s) {
@@ -86,31 +90,44 @@ function silueta(eje, ancho) {
   return izq.concat(der.reverse());
 }
 
-// Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
-// Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
-// tinta(a, ctx) da el color con opacidad a.
-function pincel(PW, PH, dpr) {
-  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
-  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
-  const patron = cl.createPattern(texturaGrumos(), 'repeat');
-  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
+// Las capas de un pincel de acuarela: la máscara con la forma, el lavado y el borde, y el grano del papel.
+// escalaGrumos achica el grano: un lienzo de menos resolución se ve igual.
+function capasDeAcuarela(W, H, escalaGrumos = 1) {
+  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(W, H));
+  const cl = lavado.getContext('2d'), patron = cl.createPattern(texturaGrumos(), 'repeat');
+  if (escalaGrumos !== 1) patron.setTransform(new DOMMatrix().scale(escalaGrumos));
+  return { mascara, cm: mascara.getContext('2d'), lavado, cl, cb: borde.getContext('2d'), patron };
+}
+// Tiñe como acuarela lo que tiene la máscara y lo deja en el lavado: transparente, con el borde más cargado
+// (el pigmento se junta al secarse) y grumos del papel. tinta(a, ctx) da el color con opacidad a; los desenfoques van en px.
+function acuarelar({ mascara, cl, cb, patron }, tinta, { alfa = .55, borde = .4, suave, anillo, grano = .22 }) {
+  const W = mascara.width, H = mascara.height;
+  const teñir = (c, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; };
+  cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, W, H);
+  cl.filter = `blur(${suave}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
+  teñir(cl, alfa);
+  if (borde) {
+    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, W, H); cb.drawImage(mascara, 0, 0);
+    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${anillo}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
+    teñir(cb, borde);
+    cl.drawImage(cb.canvas, 0, 0);
+  }
+  if (grano) {
+    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = grano; cl.fillStyle = patron; cl.fillRect(0, 0, W, H);
+    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
+  }
+}
+// Pincel que pinta contornos como acuarela. Los contornos de una llamada se pintan juntos, de una pasada
+// (no se oscurecen donde se tocan).
+function pincel(PW, PH, dpr, escalaGrumos = 1) {
+  const capas = capasDeAcuarela(PW, PH, escalaGrumos), { cm } = capas;
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
   return (contornos, tinta, destino) => {
     cm.clearRect(0, 0, PW, PH);
     cm.fillStyle = '#000';
     contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
-    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
-    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
-    teñir(cl, tinta, .55);
-    // Borde: el pigmento se junta al secarse
-    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
-    cb.drawImage(mascara, 0, 0);
-    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
-    teñir(cb, tinta, .4);
-    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
-    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
-    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
-    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+    acuarelar(capas, tinta, { suave: 1.2 * dpr, anillo: 3.5 * dpr });
+    destino.globalCompositeOperation = 'multiply'; destino.drawImage(capas.lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
   };
 }
 
@@ -120,6 +137,9 @@ const pastillas = [...document.querySelectorAll('.caja .pastilla')];
 const colorDe = (p) => p.style.getPropertyValue('--c').trim();
 const nombreDe = (p) => p.querySelector('.pastilla__nombre').textContent;
 const zonaDe = (p) => p.dataset.zona.split(' ').map(Number);
+// Los pines y la cartilla usan la variante liviana que arma herramientas/variantes.mjs; una foto cambiada va tal cual
+const ANCHO_FOTO_CHICA = 640;
+const fotoChica = (src) => src.replace(/^img\/([^/]+)\.jpg$/, `img/variantes/$1-${ANCHO_FOTO_CHICA}.webp`);
 const provinciaTexto = (p) => p.dataset.provincia + (p.hasAttribute('data-confirmada') ? '' : ' · ubicación de prueba');
 
 // Marca con un círculo la zona de la foto de donde salió el color
@@ -133,6 +153,31 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
   };
   img.onload = aplicar;
   if (img.complete && img.naturalWidth) aplicar();
+}
+
+/* ---------- Texturas: cada sección las pide al acercarse a la pantalla ---------- */
+// Hasta que carga la página, solo las secciones en pantalla: la portada va primero
+{
+  const ANTICIPO_TEXTURAS = '100%'; // una pantalla antes de llegar
+  const secciones = [...document.querySelectorAll('.estrato')];
+  let cargada = false;
+  const enPantalla = (r) => r.bottom > 0 && r.top < innerHeight;
+  const observer = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting || !(cargada || enPantalla(e.boundingClientRect))) continue;
+      e.target.dataset.cerca = '';
+      observer.unobserve(e.target);
+    }
+  }, { rootMargin: `${ANTICIPO_TEXTURAS} 0px` });
+  secciones.forEach((s) => observer.observe(s));
+  const alCargar = () => {
+    cargada = true;
+    document.documentElement.dataset.cargada = '';
+    // Las que ya estaban cerca esperaban la carga: observarlas de nuevo vuelve a avisar
+    secciones.filter((s) => !s.hasAttribute('data-cerca')).forEach((s) => { observer.unobserve(s); observer.observe(s); });
+  };
+  if (document.readyState === 'complete') alCargar();
+  else addEventListener('load', alCargar, { once: true });
 }
 
 /* ---------- Testigo de suelo: estrato actual ---------- */
@@ -149,7 +194,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     links.forEach((a) => a.removeAttribute('aria-current'));
     const actual = [...enVista].pop(); // al volver a la portada ningún estrato queda marcado
     if (actual) linkDe(actual)?.setAttribute('aria-current', 'true');
-    // La pestaña actual toma el color y la textura de la sección en pantalla (el taller no es como Creación)
+    // La pestaña actual toma el color y la textura de la sección en pantalla (el taller no es como Creación).
+    // Estando en pantalla ya está cerca: se marca acá, porque el orden entre observadores no está garantizado.
+    if (actual) actual.dataset.cerca = '';
     const estilo = actual && getComputedStyle(actual);
     for (const [prop, de] of [['--suelo-actual', '--suelo'], ['--tex-actual', '--tex']]) {
       if (estilo) testigo.style.setProperty(prop, estilo.getPropertyValue(de).trim());
@@ -258,14 +305,16 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     const pinDe = new Map();
     const avisoPrueba = document.querySelector('.mapa__aviso');
 
-    // Varios puntos en una provincia se reparten alrededor del centro sin taparse
+    // Varios puntos en una provincia se reparten alrededor del centro sin taparse; el nombre baja hasta debajo del último
+    const DESPEGUE_NOMBRE = 12; // entre el pin más bajo y el nombre de la provincia, en unidades del mapa
     const ubicar = () => {
       const escala = svg.getBoundingClientRect().width / vb.width;
       if (!escala) return;
-      for (const { pin, base, i, n } of pines) {
+      const bajos = new Map();
+      for (const { pin, base, i, n, nombre } of pines) {
         let [x, y] = base;
+        const u = pin.offsetWidth / escala;
         if (n > 1) {
-          const u = pin.offsetWidth / escala;
           const r = n === 2 ? u * .56 : (u * .6) / Math.sin(Math.PI / n);
           const a = (i / n) * Math.PI * 2 + (n === 2 ? 0 : -Math.PI / 2);
           x += Math.cos(a) * r;
@@ -273,14 +322,16 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         }
         pin.style.left = `${(x / vb.width) * 100}%`;
         pin.style.top = `${(y / vb.height) * 100}%`;
+        if (nombre) bajos.set(nombre, Math.max(bajos.get(nombre) ?? 0, y - base[1] + u / 2));
       }
+      bajos.forEach((bajo, el) => { el.style.transform = `translateY(${bajo + DESPEGUE_NOMBRE}px)`; });
     };
 
     // Puntos del mapa y acuarela de cada provincia, a partir de las pastillas (se rehace si se editan las tierras)
     const dibujarPuntos = () => {
       capaPines.replaceChildren();
       lavados.replaceChildren();
-      nombres.forEach((el) => el.classList.remove('con-pin'));
+      nombres.forEach((el) => el.style.removeProperty('transform'));
       pines.length = 0;
       pinDe.clear();
       for (const p of pastillas) {
@@ -312,7 +363,6 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
           capa.setAttribute('transform', `translate(${k * 1.6} ${k * -1.2})`);
           capa.style.fill = colorDe(p);
           lavados.append(capa);
-          nombres.get(p.dataset.provincia)?.classList.add('con-pin');
         }
         const pin = document.createElement('button');
         pin.type = 'button';
@@ -322,8 +372,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         pin.setAttribute('aria-label', `${nombreDe(p)}, ${p.dataset.provincia}. Ver la foto`);
         const img = document.createElement('img');
         img.alt = '';
+        img.loading = 'lazy';
         img.addEventListener('load', () => encuadrar(img, zonaDe(p)));
-        img.src = p.dataset.foto;
+        img.src = fotoChica(p.dataset.foto);
         pin.append(img);
         pin.addEventListener('click', () => abrir(p));
         pin.addEventListener('pointerenter', () => mostrar(p.dataset.provincia));
@@ -331,7 +382,9 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
         capaPines.append(pin);
         pinDe.set(p, pin);
         const grupo = grupos.get(p.dataset.provincia) || [p];
-        pines.push({ pin, base, i: grupo.indexOf(p), n: grupo.length });
+        // Si el pin va en el centro de la provincia, su nombre se corre abajo
+        const nombre = prov && !(p.dataset.lat && p.dataset.lon) ? nombres.get(p.dataset.provincia) : null;
+        pines.push({ pin, base, i: grupo.indexOf(p), n: grupo.length, nombre });
       }
       ubicar();
       // Cuando todas las tierras tienen su provincia confirmada, se va el aviso de prueba
@@ -414,7 +467,8 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       cartilla.querySelector('.muestra-tierra__provincia').textContent = provinciaTexto(p);
       const img = cartilla.querySelector('.muestra-tierra__foto img');
       img.alt = `Foto de la que salió el color ${nombreDe(p).toLowerCase()}`;
-      if (img.getAttribute('src') !== p.dataset.foto) img.src = p.dataset.foto;
+      const foto = fotoChica(p.dataset.foto);
+      if (img.getAttribute('src') !== foto) img.src = foto;
       marcarZona(img, cartilla.querySelector('.muestra-tierra__zona'), zonaDe(p));
     };
     let elegida = null;
@@ -424,7 +478,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
       provincias.forEach((el, n) => el.classList.toggle('elegida', n === p.dataset.provincia));
       const foto = muestra.querySelector('.muestra-tierra__foto'), img = foto.querySelector('img');
       const src = img.getAttribute('src');
-      if (reducido || !src || src === p.dataset.foto) { llenarCartilla(muestra, p); return; }
+      if (reducido || !src || src === fotoChica(p.dataset.foto)) { llenarCartilla(muestra, p); return; }
       // La foto se cambia con un fundido corto
       foto.classList.add('cambiando');
       setTimeout(() => {
@@ -889,7 +943,7 @@ function marcarZona(img, marca, [x0, y0, x1, y1]) {
     document.querySelectorAll('.cuadro').forEach((cuadro) => {
       cuadro.addEventListener('click', () => {
         const fuente = cuadro.querySelector('img');
-        img.src = fuente.src; img.alt = fuente.alt;
+        img.srcset = fuente.srcset; img.src = fuente.src; img.alt = fuente.alt;
         texto.textContent = fuente.alt;
         visor.showModal();
       });
@@ -937,7 +991,7 @@ document.querySelectorAll('[data-abrir-cajon]').forEach((b) => {
   cajon.addEventListener('click', (e) => { if (e.target === cajon) cajon.close(); });
 });
 
-/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas y cantidad de texto ---------- */
+/* ---------- Panel de ajustes de prueba: texturas, borde de las pestañas, cintas y cantidad de texto ---------- */
 {
   const raiz = document.documentElement;
   const panel = document.querySelector('.ajustes__panel'), abrir = document.querySelector('.ajustes__abrir');
@@ -983,6 +1037,7 @@ document.querySelectorAll('.revoque__placa').forEach((el, i) => bordeRoto(el, 50
 /* ---------- Portada: cintas de acuarela con los pigmentos de las tierras ---------- */
 // Cada cinta baja en diagonal desde arriba a la derecha y se afina en las puntas.
 // Se abren en abanico: cada una arranca más abajo por el borde derecho y termina más a la derecha.
+// Devuelve su eje (de la cola a la punta) y el ancho en cada punto.
 function cinta(k, W, H, azar) {
   const P = [
     [W * (1.04 + azar() * .05), H * (.03 + k * .055 + azar() * .02)],
@@ -996,20 +1051,253 @@ function cinta(k, W, H, azar) {
   };
   const anchoMax = Math.min(W, H) * (.05 + azar() * .04), fase = azar() * 6.28, n = 110;
   const eje = Array.from({ length: n + 1 }, (_, i) => punto(i / n));
-  return silueta(eje, (i) => anchoMax * Math.sin(Math.PI * i / n) ** .6 * (1 + .28 * Math.sin(i / n * 9 + fase)) + azar() * .6);
+  const grano = eje.map(() => azar() * .6);
+  return { eje, ancho: (i) => anchoMax * Math.sin(Math.PI * i / n) ** .6 * (1 + .28 * Math.sin(i / n * 9 + fase)) + grano[i] };
 }
+
+// Caminos: largo acumulado, el punto a cierta distancia del principio y el último tramo de cierto largo
+function largos(pts) {
+  const ac = [0];
+  for (let i = 1; i < pts.length; i++) ac.push(ac[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return ac;
+}
+const mezclar = ([ax, ay], [bx, by], t) => [ax + (bx - ax) * t, ay + (by - ay) * t];
+function puntoA(pts, ac, d) {
+  let lo = 1, hi = pts.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (ac[m] < d) lo = m + 1; else hi = m; }
+  return mezclar(pts[lo - 1], pts[lo], clamp((d - ac[lo - 1]) / (ac[lo] - ac[lo - 1] || 1)));
+}
+function ultimoTramo(pts, largo) {
+  for (let i = pts.length - 1, d = 0; i > 0; i--) {
+    const tramo = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (d + tramo >= largo) return [mezclar(pts[i], pts[i - 1], (largo - d) / (tramo || 1)), ...pts.slice(i)];
+    d += tramo;
+  }
+  return pts;
+}
+
+// Sueltas, las cintas van detrás del puntero por el camino que hizo, más finas para que se vea cada pigmento.
+// Cómo se acomodan es la variante "Cintas" del panel de ajustes: el corrimiento a un costado del camino
+// (en separaciones, según el lugar de la cinta y u, de 0 en la punta a 1 en la cola), el largo y el ancho.
+const MODOS_CINTAS = {
+  abanico: { lado: (lugar, u) => lugar * u * 1.6, largo: .6, ancho: .35, enFila: false }, // juntas en la punta, abiertas en la cola
+  chato: { lado: (lugar) => lugar, largo: .6, ancho: .3, enFila: false }, // una al lado de la otra, como un pincel chato cargado
+  fila: { lado: () => 0, largo: .3, ancho: .5, enFila: true }, // una detrás de la otra, como el sendero
+};
+const SEPARACION_CINTAS = .03; // entre cintas sueltas, por el lado menor de la portada
+const SOLAPE_FILA = .35; // en fila, cada cinta arranca sobre este tramo de la anterior
+// Con el quetzal, las cintas son su cola: más finas, más juntas y un poco más cortas
+const COLA = { sola: { largo: 1, ancho: 1, abre: 1 }, quetzal: { largo: .85, ancho: .55, abre: .5 } };
+const DEMORA_PUNTA = 45; // ms en que la punta recorre casi dos tercios de lo que le falta: llega sin pasarse, no rebota
+const VELOCIDAD_PUNTA = 2.5; // px/ms como máximo
+const TANGENTE = 16; // px a cada lado para la dirección del camino: más, y el costado gira más suave en las curvas
+const QUIETA = .2; // px por cuadro: con menos, la punta ya llegó
+const PASO_RASTRO = 2; // px entre puntos del camino
+const DURACION_SALIDA = 700, ESCALON_SALIDA = 45; // ms; se van sumando de a una
+const DURACION_VUELTA = 900, ESCALON_VUELTA = 70; // ms; cada una vuelve un poco después de la anterior
+const DT_MAX = 50; // ms: al volver de otra pestaña no salta
+const MARGEN_PUNTA = 12; // px: la punta no se sale del papel
+const ESPERA_TOQUE = 350; // ms con el dedo quieto hasta que se sueltan
+const TOLERANCIA_TOQUE = 10; // px: si el dedo se mueve más antes de eso, es para bajar la página
+const TOQUE_RECIENTE = 700; // ms: el clic que el celular manda después de un toque no cuenta
+const suave = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const CAIDA_COLA = 1.2; // 1/s: con el quetzal, lo rápido que el camino vuelve a colgar
+
+// La punta del camino se acerca al puntero; el camino guarda solo lo que las cintas necesitan
+function avanzarCamino(s, dt) {
+  const [x, y] = s.cabeza, [ox, oy] = s.puntero, falta = Math.hypot(ox - x, oy - y);
+  const paso = pasoHacia(falta, dt, DEMORA_PUNTA, VELOCIDAD_PUNTA * dt);
+  if (falta) s.cabeza = [x + ((ox - x) * paso) / falta, y + ((oy - y) * paso) / falta];
+  sumarAlRastro(s);
+  return paso;
+}
+function sumarAlRastro(s) {
+  const r = s.rastro, n = r.length;
+  if (Math.hypot(s.cabeza[0] - r[n - 2][0], s.cabeza[1] - r[n - 2][1]) < PASO_RASTRO) r[n - 1] = s.cabeza;
+  else r.push(s.cabeza);
+  s.rastro = ultimoTramo(r, s.largoCamino);
+}
+// Con el quetzal, la punta del camino es su rabadilla: las cintas son su cola y de a poco cuelgan, como plumas
+function llevarCamino(s, dt, rabadilla) {
+  s.cabeza = rabadilla;
+  sumarAlRastro(s);
+  const r = s.rastro, k = 1 - Math.exp((-CAIDA_COLA * dt) / 1000);
+  const tramos = r.slice(0, -1).map((p, i) => [p[0] - r[i + 1][0], p[1] - r[i + 1][1]]);
+  for (let i = r.length - 2; i >= 0; i--) {
+    const [dx, dy] = tramos[i], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const b = a + diferenciaAngular(Math.PI / 2, a) * k;
+    r[i] = [r[i + 1][0] + Math.cos(b) * l, r[i + 1][1] + Math.sin(b) * l];
+  }
+}
+// Eje de una cinta suelta: su tramo del camino, corrido a un costado
+function ejeSobreCamino(c, s, pts, ac) {
+  const total = ac.at(-1), n = c.reposo.eje.length - 1;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const u = 1 - i / n, d = total - c.atras - c.largoSuelta * u;
+    const p = puntoA(pts, ac, d), a = puntoA(pts, ac, d - TANGENTE), b = puntoA(pts, ac, d + TANGENTE);
+    const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, lado = s.modo.lado(c.lugar, u) * s.separacion * s.cola.abre;
+    return [p[0] - ((b[1] - a[1]) / dl) * lado, p[1] + ((b[0] - a[0]) / dl) * lado];
+  });
+}
+// Al soltarse, el camino de partida es el de la cinta del medio, llevado hasta el puntero (y estirado si no alcanza)
+function caminoDePartida(s, [fx, fy] = s.puntero) {
+  const eje = s.cintas[s.cintas.length >> 1].reposo.eje, [px, py] = eje.at(-1);
+  const pts = eje.map(([x, y]) => [x + fx - px, y + fy - py]);
+  const falta = s.largoCamino - largos(pts).at(-1), [a, b] = pts, l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+  if (falta > 0) pts.unshift([a[0] + ((a[0] - b[0]) / l) * falta, a[1] + ((a[1] - b[1]) / l) * falta]);
+  return pts;
+}
+
 {
   const lienzo = document.querySelector('.cintas');
   if (lienzo) {
-    const pintar = () => {
+    const portada = lienzo.closest('.portada'), raiz = document.documentElement;
+    const s = { cintas: [], puntero: [0, 0], separacion: 0, estado: 'reposo', modo: MODOS_CINTAS.abanico };
+    let W = 0, H = 0, dpr = 1, ctx = null, pinceles = null, pedido = 0, antes = 0;
+
+    // Quietas se pintan a la resolución de la pantalla; en movimiento, a 1x y ampliadas: la acuarela es blanda, no se nota
+    const pintarCon = (p, destino) => s.cintas.forEach((c) => p([silueta(c.eje, (i) => c.reposo.ancho(i) * c.factor)], (a) => rgba(c.color, a), destino));
+    const pintarSeco = () => { ctx.clearRect(0, 0, lienzo.width, lienzo.height); pintarCon(pinceles.seco, ctx); };
+    const pintarVivo = () => {
+      const b = pinceles.borrador;
+      b.clearRect(0, 0, b.canvas.width, b.canvas.height);
+      pintarCon(pinceles.vivo, b);
+      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(b.canvas, 0, 0, lienzo.width, lienzo.height);
+    };
+    const crearPinceles = () => {
+      const b = lienzoNuevo(Math.round(W), Math.round(H));
+      return { seco: pincel(lienzo.width, lienzo.height, dpr), vivo: pincel(b.width, b.height, 1, 1 / dpr), borrador: b.getContext('2d') };
+    };
+    const medir = () => {
       const r = lienzo.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const dpr = densidad(DENSIDAD_MAX);
-      lienzo.width = Math.round(r.width * dpr); lienzo.height = Math.round(r.height * dpr);
-      const ctx = lienzo.getContext('2d'), pintarCinta = pincel(lienzo.width, lienzo.height, dpr), azar = semilla(8);
-      Object.values(PIGMENTOS_VIVOS).forEach((color, k) => pintarCinta([cinta(k, r.width, r.height, azar)], (a) => rgba(color, a), ctx));
+      ({ width: W, height: H } = r);
+      dpr = densidad(DENSIDAD_MAX);
+      const azar = semilla(8);
+      lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+      ctx = lienzo.getContext('2d'); pinceles = null;
+      cancelAnimationFrame(pedido); pedido = 0; s.estado = 'reposo'; delete portada.dataset.siguiendo;
+      if (s.conQuetzal) { window.quetzalPortada?.volver(); s.conQuetzal = false; }
+      s.separacion = Math.min(W, H) * SEPARACION_CINTAS;
+      const colores = Object.values(PIGMENTOS_VIVOS);
+      s.cintas = colores.map((color, k) => {
+        const reposo = cinta(k, W, H, azar);
+        return { color, reposo, eje: reposo.eje, factor: 1, lugar: k - (colores.length - 1) / 2, largoReposo: largos(reposo.eje).at(-1) };
+      });
+      pintarCon(pincel(lienzo.width, lienzo.height, dpr), ctx);
     };
-    new ResizeObserver(pintar).observe(lienzo);
+    new ResizeObserver(medir).observe(lienzo);
+
+    // Cada cinta pasa de donde estaba a su lugar en el camino (al soltarse) o a su lugar de siempre (al volver)
+    const transicion = (ahora, duracion, escalon, destino, factor) => {
+      let falta = false;
+      s.cintas.forEach((c, k) => {
+        const t = clamp((ahora - s.desde - k * escalon) / duracion), e = suave(t), hacia = destino(c);
+        c.eje = t < 1 ? c.salida.map((p, i) => mezclar(p, hacia[i], e)) : hacia;
+        c.factor = t < 1 ? c.factorDesde + (factor - c.factorDesde) * e : factor;
+        falta ||= t < 1;
+      });
+      return falta;
+    };
+    // Del lienzo a la pantalla y al revés: el quetzal vuela en la pantalla
+    const delLienzo = ([x, y]) => { const r = lienzo.getBoundingClientRect(); return [x + r.left, y + r.top]; };
+    const aLienzo = ([x, y]) => { const r = lienzo.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+    const seguir = (dt, ahora) => {
+      // Con el quetzal, él lleva la punta; siempre aletea, así que la cola nunca queda quieta
+      const rabadilla = s.conQuetzal && window.quetzalPortada?.ancla(ahora);
+      if (rabadilla) llevarCamino(s, dt, aLienzo(rabadilla));
+      const movida = rabadilla ? Infinity : avanzarCamino(s, dt), ac = largos(s.rastro);
+      const llegando = transicion(ahora, DURACION_SALIDA, ESCALON_SALIDA, (c) => ejeSobreCamino(c, s, s.rastro, ac), s.modo.ancho * s.cola.ancho);
+      return llegando || movida > QUIETA;
+    };
+    const volverPaso = (ahora) => {
+      const falta = transicion(ahora, DURACION_VUELTA, ESCALON_VUELTA, (c) => c.reposo.eje, 1);
+      if (!falta) s.estado = 'reposo';
+      return falta;
+    };
+    const cuadro = (ahora) => {
+      pedido = 0;
+      const dt = antes ? Math.min(ahora - antes, DT_MAX) : 16;
+      antes = ahora;
+      const sigue = s.estado === 'siguiendo' ? seguir(dt, ahora) : s.estado === 'volviendo' && volverPaso(ahora);
+      if (sigue) { pintarVivo(); pedirCuadro(); } else { antes = 0; pintarSeco(); }
+    };
+    const pedirCuadro = () => { pedido ||= requestAnimationFrame(cuadro); };
+
+    const soltarCintas = (conDedo = false) => {
+      pinceles ??= crearPinceles();
+      s.modo = MODOS_CINTAS[raiz.dataset.cintas] ?? MODOS_CINTAS.abanico;
+      s.conQuetzal = window.quetzalPortada?.despegar(() => delLienzo(s.puntero), conDedo) ?? false;
+      s.cola = s.conQuetzal ? COLA.quetzal : COLA.sola;
+      let atras = 0;
+      s.cintas.forEach((c) => {
+        c.salida = c.eje; c.factorDesde = c.factor;
+        c.largoSuelta = c.largoReposo * s.modo.largo * s.cola.largo;
+        c.atras = s.modo.enFila ? atras : 0;
+        atras += c.largoSuelta * (1 - SOLAPE_FILA);
+      });
+      s.largoCamino = Math.max(...s.cintas.map((c) => c.atras + c.largoSuelta)) + TANGENTE;
+      const rabadilla = s.conQuetzal && window.quetzalPortada.ancla();
+      s.rastro = caminoDePartida(s, rabadilla ? aLienzo(rabadilla) : s.puntero); s.cabeza = s.rastro.at(-1);
+      s.desde = performance.now(); s.estado = 'siguiendo'; portada.dataset.siguiendo = ''; pedirCuadro();
+    };
+    const volver = () => {
+      if (s.conQuetzal) window.quetzalPortada?.volver();
+      s.conQuetzal = false;
+      s.cintas.forEach((c) => { c.salida = c.eje; c.factorDesde = c.factor; });
+      s.desde = performance.now(); s.estado = 'volviendo'; delete portada.dataset.siguiendo; pedirCuadro();
+    };
+    const apuntar = (x, y) => {
+      const r = lienzo.getBoundingClientRect();
+      s.puntero = [clamp(x - r.left, MARGEN_PUNTA, r.width - MARGEN_PUNTA), clamp(y - r.top, MARGEN_PUNTA, r.height - MARGEN_PUNTA)];
+    };
+
+    // Escritorio: un clic en la portada las suelta y te siguen; otro clic (o Esc) las devuelve
+    const conMouse = (sePueden, recienTocada) => {
+      portada.addEventListener('click', (e) => {
+        if (!sePueden() || recienTocada() || e.target.closest('a, button') || !getSelection().isCollapsed) return;
+        if (s.estado === 'siguiendo') { volver(); return; }
+        apuntar(e.clientX, e.clientY); soltarCintas();
+      });
+      portada.addEventListener('pointermove', (e) => {
+        if (s.estado !== 'siguiendo' || e.pointerType === 'touch') return;
+        apuntar(e.clientX, e.clientY); pedirCuadro();
+      });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && s.estado === 'siguiendo') volver(); });
+    };
+    // Celular: con el dedo quieto un momento se sueltan, deslizando te siguen y al levantarlo vuelven
+    const conDedo = (sePueden, alTocar) => {
+      const texto = lienzo.parentElement;
+      let espera = 0, inicio = null;
+      texto.addEventListener('touchstart', (e) => {
+        alTocar();
+        if (e.touches.length !== 1 || !sePueden()) return;
+        inicio = [e.touches[0].clientX, e.touches[0].clientY];
+        espera = setTimeout(() => { espera = 0; apuntar(...inicio); soltarCintas(true); }, ESPERA_TOQUE);
+      }, { passive: true });
+      texto.addEventListener('touchmove', (e) => {
+        const { clientX: x, clientY: y } = e.touches[0];
+        if (espera && Math.hypot(x - inicio[0], y - inicio[1]) > TOLERANCIA_TOQUE) { clearTimeout(espera); espera = 0; }
+        if (s.estado !== 'siguiendo') return;
+        e.preventDefault(); apuntar(x, y); pedirCuadro();
+      }, { passive: false });
+      const levantar = () => { alTocar(); clearTimeout(espera); espera = 0; if (s.estado === 'siguiendo') volver(); };
+      texto.addEventListener('touchend', levantar);
+      texto.addEventListener('touchcancel', levantar);
+      texto.addEventListener('contextmenu', (e) => { if (s.estado === 'siguiendo') e.preventDefault(); });
+    };
+
+    if (!reducido) {
+      // Se pueden soltar cuando terminan de pintarse al cargar, y no mientras se edita la página
+      let pintadas = false, ultimoToque = 0;
+      Promise.allSettled(lienzo.getAnimations().map((a) => a.finished)).then(() => { pintadas = true; });
+      const sePueden = () => pintadas && !raiz.classList.contains('editando');
+      conMouse(sePueden, () => performance.now() - ultimoToque < TOQUE_RECIENTE);
+      conDedo(sePueden, () => { ultimoToque = performance.now(); });
+      // Si la portada sale de la pantalla, vuelven solas
+      new IntersectionObserver(([e]) => { if (!e.isIntersecting && s.estado === 'siguiendo') volver(); }).observe(portada);
+    }
   }
 }
 
@@ -1239,6 +1527,8 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
   const iniciar = async () => {
     const db = await window.claude?.use?.('db');
     if (!db) return;
+    // Acá se ven las fotos originales: las variantes no siguen a una foto cambiada ni a un tamaño nuevo
+    fotos().forEach((img) => img.removeAttribute('srcset'));
     const ref = db.doc('ediciones/sitio');
     let guardado = {};
     try {
@@ -1533,4 +1823,15 @@ document.querySelectorAll('[data-whatsapp]').forEach((a) => {
     });
   };
   iniciar();
+}
+
+/* ---------- Adornos que se prenden y apagan en config.js ---------- */
+// Se piden con la página ya cargada y con prioridad baja: no le sacan ancho de banda a la portada
+const ADORNOS = { quetzal: ['perchas', 'dibujo', 'rig', 'vuelo'].map((nombre) => `quetzal/${nombre}.js`) };
+{
+  const prendidos = typeof CONFIG === 'undefined' ? [] : Object.keys(ADORNOS).filter((adorno) => CONFIG[adorno]);
+  const cargar = () => prendidos.flatMap((adorno) => ADORNOS[adorno]).forEach((src) => {
+    document.head.append(Object.assign(document.createElement('script'), { src, async: false, fetchPriority: 'low' }));
+  });
+  if (document.readyState === 'complete') cargar(); else addEventListener('load', cargar, { once: true });
 }

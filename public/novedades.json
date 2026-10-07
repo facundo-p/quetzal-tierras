@@ -2,6 +2,40 @@
   "ultimaPublicada": null,
   "versiones": [
     {
+      "version": "0.5.0",
+      "fecha": "2026-10-07",
+      "novedades": [
+        {
+          "titulo": "Un quetzal que te acompaña",
+          "comoProbar": "En la portada, hacé clic sobre las acuarelas (en el celular, mantené apretado y deslizá): de las cintas nace un quetzal de papel, y las cintas son su cola. Al soltar, se posa en una ramita y te acompaña mientras bajás. Si lo tocás, se va volando; si tocás una ramita, vuelve ahí."
+        },
+        {
+          "titulo": "Las cintas de la portada siguen tu mano",
+          "comoProbar": "Las cintas de acuarela de la portada van detrás del puntero como una pincelada. En «Ajustes de prueba» podés comparar tres formas: Abanico, Pincel chato y En fila. Contanos cuál te gusta."
+        },
+        {
+          "titulo": "Ramitas entre las secciones",
+          "comoProbar": "Bajando por la página, en cada cambio de sección hay una ramita dibujada. Son los lugares donde se posa el quetzal."
+        },
+        {
+          "titulo": "Más compacta",
+          "comoProbar": "Recorré la página: hay menos espacio vacío entre secciones, y ninguna foto tapa un título o un texto. En la compu, en varias secciones la palabra y su texto quedan uno al lado del otro."
+        },
+        {
+          "titulo": "Carga más rápido",
+          "comoProbar": "Entrá desde el celular: la portada aparece mucho antes, porque las fotos ahora pesan menos y el resto se carga a medida que bajás."
+        },
+        {
+          "titulo": "Linda al compartirla",
+          "comoProbar": "Mandá el link de la web por WhatsApp: aparece con tu foto en la ladera roja y el título «Nuestro territorio es arte»."
+        },
+        {
+          "titulo": "El mapa se lee mejor",
+          "comoProbar": "En el mapa de las tierras, el nombre de Mendoza ya no queda tapado por sus pines."
+        }
+      ]
+    },
+    {
       "version": "0.4.2",
       "fecha": "2026-09-11",
       "novedades": [

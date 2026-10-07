@@ -30,12 +30,22 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 |---|---|
 | `public/` | El sitio: `index.html`, `styles.css`, `script.js`, `img/` y `novedades.json`. Es lo único que publica Vercel. |
 | `public/img/texturas/` | Texturas de obras de la artista |
+| `public/config.js` | Interruptores de los adornos: en `false`, no se descargan |
+| `public/quetzal/` | El quetzal de papel: dibujo (`dibujo.js`), títere (`rig.js`), perchas (`perchas.js`) y vuelo (`vuelo.js`) |
 | `CHANGELOG.md` | Cambios de cada versión (privado) |
 | `herramientas/capturas.mjs` | Capturas de escritorio y celular para revisar |
+| `herramientas/variantes.mjs` | Fotos en WebP a varios anchos (con su `srcset`) y texturas chicas. Necesita `cwebp`: `brew install webp` |
 | `originales/` | Descargas originales, sin versionar |
 
 ### Partes interactivas
 
+- **Cintas de la portada:** con un clic, las acuarelas siguen al puntero como un trazo de pincel; otro clic (o Escape) las devuelve a su lugar. En el celular siguen al dedo mientras se mantiene apretado y vuelven al soltar.
+- **Quetzal:** un quetzal de papel pintado con sus pigmentos. Al cargar no está.
+  - Sale de las cintas de la portada: con ellas sueltas, son su cola y persigue al puntero. Al soltarlas se va a una ramita.
+  - Te acompaña de ramita en ramita: vuela a la más cerca de lo que estás mirando, aunque quede apenas fuera de la pantalla, y si bajás cambia de rumbo en el aire.
+  - Si se lo toca, se va volando por el costado. Tocar una ramita lo llama ahí.
+  - Hay una ramita en cada unión entre estratos. Las perchas son las ramitas con `data-percha="fx"`: apoya las patas en el borde de arriba de la rama, a `fx` de su ancho.
+  - Se apaga con `quetzal: false` en `public/config.js`: así ni se descargan sus archivos.
 - **Mapa de tierras:** cada color de la paleta tiene un punto en su provincia. Al tocarlo se ven la foto y la mancha de acuarela del pigmento.
 - **Taller "Pintá con estas tierras":** una cajita de acuarelas y un papel para pintar con el dedo o el mouse. Tiene 3 pinceles y 3 grosores, que se eligen con muestras de papel pintadas por el mismo motor del taller, y además deshacer, limpiar, descarga en PNG y compartir. Los botones usan el mismo canto rodado que los de Contacto (`.boton-canto`).
 - **Sendero de Naturaleza:** una pincelada de acuarela que se pinta mientras se baja la página, y cada foto aparece cuando el trazo llega a ella. El recorrido sale de la huella punteada (`.sendero__huella`), que queda como respaldo sin JS.
@@ -45,7 +55,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
 - **Kit de experiencia:** en "Pintá con estas tierras", una invitación a consultar por WhatsApp por los kits, con la foto de un kit de ejemplo.
 - **WhatsApp:** los enlaces con `data-whatsapp="mensaje"` usan el número de la constante `WHATSAPP` en `script.js`.
 - **Mapa en el celular:** tocar un punto abre la misma cartilla que en escritorio se ve al costado del mapa.
-- **Ajustes de prueba:** un panel temporal para elegir cuánta textura se ve, si el borde de las pestañas es desgarrado o redondeado y si los textos aparecen resumidos o completos.
+- **Ajustes de prueba:** un panel temporal para elegir cuánta textura se ve, si el borde de las pestañas es desgarrado o redondeado, si los textos aparecen resumidos o completos y cómo siguen las cintas al puntero (abanico, pincel chato o en fila).
 
 ### Datos de cada tierra
 
@@ -63,7 +73,8 @@ Cada color es un `<button class="pastilla">` dentro de `.caja`. El mapa y el tal
 - Provincia real de cada tierra
 - Logo en limpio (el actual es una recreación provisional)
 - Datos de contacto (WhatsApp hoy es ficticio; Instagram y correo, sin enlace) y fotos de las obras terminadas
-- Elegir el nivel de textura, el borde de las pestañas y si los textos van resumidos; después quitar "Ajustes de prueba"
+- Elegir el nivel de textura, el borde de las pestañas, si los textos van resumidos y la variante de las cintas; después quitar "Ajustes de prueba"
+- Dominio final: reemplazar `quetzal-staging.vercel.app` en las etiquetas para compartir y los datos estructurados de `index.html`, en `robots.txt` y en `sitemap.xml` (`grep -rn quetzal-staging public/`)
 - Licencia web de Migra
 - Panel de novedades para la artista, visible solo en staging
 - Formulario para capturar contactos, si se hace

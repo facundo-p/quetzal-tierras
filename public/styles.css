@@ -32,11 +32,17 @@
   --testigo-alto: 44px; /* el testigo hecho barra, en el celular */
   --pestana-curva: 18px; /* curva con que la pestaña actual se une a su sección */
   --pestana-fusion: 10px; /* cuánto entra la pestaña actual en la página */
-  --recorrido-frasco: 120vh; /* scroll que lleva decantar el frasco */
+  --recorrido-frasco: 70vh; /* scroll que lleva decantar el frasco */
   --frasco-alto: 38svh; /* tope para que la escena del frasco entre en pantallas bajas */
+  --quetzal-boton: 3.5rem; /* lo que se toca del quetzal: el cuerpo, sin la cola */
   --pestana-rasgado: 9px; /* ancho del borde desgarrado de las pestañas */
   --medida: 60ch;
   --margen: clamp(1.25rem, 5vw, 5rem);
+  /* Ritmo vertical: entre secciones, entre bloques de una sección y debajo de cada título */
+  --aire-seccion: clamp(3rem, 6vw, 5.5rem);
+  --veta-alto: 76px; /* la capa que asoma por el rasgado tapa este final de la sección anterior */
+  --aire-bloque: clamp(2.25rem, 4.5vw, 4rem);
+  --aire-titulo: clamp(1.25rem, 2.5vw, 2rem);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -233,19 +239,26 @@ a { color: inherit; }
 .sendero[data-pincelada] .canto { transition: opacity .8s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .sendero[data-pincelada] .canto:not([data-visible]) { opacity: 0; transform: translateY(1.5rem) scale(.94); }
 .s1 { grid-column: 1 / 8; aspect-ratio: 16 / 10; }
-.s2 { grid-column: 8 / 13; aspect-ratio: 3 / 4; margin-top: 5rem; }
-.s3 { grid-column: 2 / 6; aspect-ratio: 3 / 4; margin-top: -4rem; }
-.s4 { grid-column: 6 / 9; aspect-ratio: 1; margin-top: 3rem; }
+.s2 { grid-column: 9 / 13; aspect-ratio: 3 / 4; margin-top: 2rem; }
+.s3 { grid-column: 2 / 6; aspect-ratio: 3 / 4; margin-top: -5rem; }
+.s4 { grid-column: 6 / 9; aspect-ratio: 1; margin-top: 2rem; }
 .s5 { grid-column: 9 / 13; aspect-ratio: 4 / 5; margin-top: -1rem; }
-.s6 { grid-column: 1 / 5; aspect-ratio: 3 / 4; margin-top: -1rem; }
-.s7 { grid-column: 5 / 10; aspect-ratio: 5 / 4; margin-top: 4rem; }
-.s8 { grid-column: 10 / 13; aspect-ratio: 1; margin-top: 1rem; }
+.s6 { grid-column: 1 / 5; aspect-ratio: 3 / 4; margin-top: -2rem; }
+.s7 { grid-column: 5 / 10; aspect-ratio: 5 / 4; margin-top: 2.5rem; }
+.s8 { grid-column: 10 / 13; aspect-ratio: 1; margin-top: 0; }
+/* Pantallas anchas: el texto va al lado de la palabra, así el sendero entra antes */
+@media (min-width: 1000px) {
+  .estrato--naturaleza .estrato__cuerpo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3.5rem); align-items: center; }
+  .estrato--naturaleza .palabra { margin-bottom: 0; }
+  .estrato--naturaleza .texto--lead { margin: 0; max-width: 34rem; }
+  .estrato--naturaleza .sendero { grid-column: 1 / -1; margin-top: var(--aire-bloque); }
+}
 
 /* ---------- Estratos ---------- */
 .estrato {
   position: relative;
   background: var(--suelo);
-  padding: clamp(4rem, 9vw, 8rem) 0 clamp(5rem, 10vw, 9rem);
+  padding: var(--aire-seccion) 0 calc(var(--veta-alto) + var(--aire-seccion) * .4);
 }
 .estrato::before {
   content: "";
@@ -271,13 +284,13 @@ a { color: inherit; }
   font-size: clamp(2.5rem, 10vw, 10rem);
   line-height: .85;
   letter-spacing: -.03em;
-  margin: 0 0 clamp(2rem, 5vw, 4rem) -.04em;
+  margin: 0 0 var(--aire-titulo) -.04em;
 }
 
 .texto { max-width: var(--medida); }
 .texto p { margin-block: 0 1.1em; } /* solo vertical: data-acuarela usa el margen lateral */
 .texto h3:first-child { margin-top: 0; }
-.texto--lead { font-size: 1.1875rem; margin-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+.texto--lead { font-size: 1.1875rem; margin-bottom: var(--aire-bloque); }
 
 .dos-columnas {
   display: grid;
@@ -300,7 +313,7 @@ a { color: inherit; }
   border-radius: 50% 50% 4px 4px / 32% 32% 4px 4px;
 }
 .manifiesto {
-  margin: clamp(4rem, 9vw, 7rem) 0;
+  margin: var(--aire-bloque) 0;
   max-width: 22em;
   font-family: var(--display); font-weight: 800;
   font-size: clamp(1.75rem, 3.4vw, 2.9rem);
@@ -311,16 +324,31 @@ a { color: inherit; }
 .fragmentos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; }
 .fragmento { outline-offset: 6px; }
 .fragmento img { width: 100%; height: 100%; object-fit: cover; }
-.fragmento--a { grid-column: 1 / -1; aspect-ratio: 16 / 9; clip-path: polygon(3% 6%, 22% 0, 48% 4%, 71% 1%, 97% 7%, 100% 38%, 95% 64%, 99% 93%, 74% 100%, 46% 96%, 19% 100%, 2% 91%, 5% 62%, 0 33%); }
-.fragmento--b { aspect-ratio: 3 / 4; clip-path: polygon(0 4%, 30% 0, 58% 5%, 100% 2%, 96% 30%, 100% 58%, 97% 100%, 66% 95%, 38% 100%, 4% 97%, 0 70%, 4% 40%); }
-.fragmento--c { aspect-ratio: 3 / 4; margin-top: 2.5rem; clip-path: polygon(6% 0, 40% 5%, 69% 0, 100% 5%, 94% 34%, 100% 71%, 93% 100%, 55% 94%, 24% 100%, 0 95%, 5% 58%, 0 24%); }
+.fragmento--a { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+.fragmento--b { aspect-ratio: 3 / 4; }
+.fragmento--c { aspect-ratio: 3 / 4; margin-top: 2.5rem; }
+/* El rasgado va en la foto: en la figura frena la carga diferida y recorta el foco */
+.fragmento--a img { clip-path: polygon(3% 6%, 22% 0, 48% 4%, 71% 1%, 97% 7%, 100% 38%, 95% 64%, 99% 93%, 74% 100%, 46% 96%, 19% 100%, 2% 91%, 5% 62%, 0 33%); }
+.fragmento--b img { clip-path: polygon(0 4%, 30% 0, 58% 5%, 100% 2%, 96% 30%, 100% 58%, 97% 100%, 66% 95%, 38% 100%, 4% 97%, 0 70%, 4% 40%); }
+.fragmento--c img { clip-path: polygon(6% 0, 40% 5%, 69% 0, 100% 5%, 94% 34%, 100% 71%, 93% 100%, 55% 94%, 24% 100%, 0 95%, 5% 58%, 0 24%); }
 .cierre { font-family: var(--fina); font-style: italic; font-size: 1.3125rem; line-height: 1.5; }
+/* Pantallas anchas: una sola grilla, con el manifiesto al lado de los fragmentos */
+@media (min-width: 1000px) {
+  .estrato--ancestralidad .estrato__cuerpo { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+  .estrato--ancestralidad .dos-columnas { display: contents; }
+  .estrato--ancestralidad .palabra { grid-column: 1 / -1; grid-row: 1; }
+  .estrato--ancestralidad .dos-columnas:not(.dos-columnas--invertidas) > .texto { grid-column: 1 / 8; grid-row: 2; align-self: center; } /* a media altura de la hornacina, que es más alta */
+  .estrato--ancestralidad .hornacina { grid-column: 9 / 13; grid-row: 2; }
+  .estrato--ancestralidad .fragmentos { grid-column: 1 / 6; grid-row: 3 / span 2; margin-top: var(--aire-bloque); }
+  .estrato--ancestralidad .manifiesto { grid-column: 7 / 13; grid-row: 3; align-self: end; margin: 0 0 1.5rem; font-size: clamp(1.6rem, 2.6vw, 2.4rem); }
+  .estrato--ancestralidad .dos-columnas--invertidas > .texto { grid-column: 7 / 13; grid-row: 4; }
+}
 
 /* ---------- Esencia: muestras y frasco ---------- */
 .muestras {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
   gap: clamp(1rem, 3vw, 2.5rem);
-  margin: 0 0 clamp(4rem, 8vw, 6rem);
+  margin: 0 0 var(--aire-bloque);
 }
 .muestra {
   width: clamp(8rem, 16vw, 13rem); aspect-ratio: 1;
@@ -331,14 +359,17 @@ a { color: inherit; }
 }
 .muestra:nth-child(even) { width: clamp(6.5rem, 12vw, 10rem); transform: translateY(1.5rem); }
 .muestra img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-/* En pantallas anchas, las muestras van a la derecha del texto, en dos columnas (antes de 1180 px no entran dos) */
+/* En pantallas anchas, las muestras van a la derecha de la palabra y el texto, en dos columnas (antes de 1180 px no entran dos) */
 @media (min-width: 1180px) {
-  .intro-esencia { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 4vw, 4rem); margin-bottom: clamp(4rem, 8vw, 6rem); }
-  .intro-esencia .revoque, .intro-esencia .muestras { margin-bottom: 0; }
+  .estrato--esencia .estrato__cuerpo { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+  .intro-esencia { display: contents; }
+  .estrato--esencia .palabra { grid-column: 1; grid-row: 1; }
+  .intro-esencia .revoque { grid-column: 1; grid-row: 2; margin-bottom: 0; }
   /* Dos columnas fijas (si no, a ciertos anchos se apilan); la de la derecha más baja, para desfasar los círculos */
-  .intro-esencia .muestras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; gap: clamp(1rem, 2vw, 2rem); }
+  .intro-esencia .muestras { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; gap: clamp(1rem, 2vw, 2rem); }
   .intro-esencia .muestra { width: min(100%, 11rem); }
   .intro-esencia .muestra:nth-child(even) { width: min(80%, 8.5rem); transform: translateY(3rem); }
+  .estrato--esencia .decantar { grid-column: 1 / -1; margin-top: var(--aire-bloque); }
 }
 
 .decantar { --arriba: 0px; --escena: calc(100svh - var(--arriba)); height: calc(var(--escena) + var(--recorrido-frasco)); }
@@ -347,6 +378,11 @@ a { color: inherit; }
   display: grid; grid-template-columns: minmax(0, 16rem) minmax(0, 30rem);
   justify-content: center; align-content: safe center; align-items: center;
   gap: clamp(1.5rem, 7vw, 6rem);
+}
+/* Escritorio: la escena no llena la pantalla; va centrada y decanta en menos scroll */
+@media (min-width: 901px) {
+  .decantar { --escena: 62svh; }
+  .decantar__escena { top: calc((100svh - var(--escena)) / 2); }
 }
 .frasco { margin: 0; width: min(100%, calc(var(--frasco-alto) * 180 / 312)); } /* 180 × 312: el viewBox del frasco */
 .frasco svg { width: 100%; height: auto; overflow: visible; }
@@ -361,7 +397,7 @@ a { color: inherit; }
 /* ---------- Creación: bitácora ---------- */
 .bitacora {
   display: grid; grid-template-columns: repeat(4, minmax(0, 13rem)); justify-content: center; align-items: start;
-  gap: 2.5rem clamp(1.25rem, 4vw, 3rem); margin: 0 0 clamp(4rem, 8vw, 6rem);
+  gap: 2.5rem clamp(1.25rem, 4vw, 3rem); margin: 0 0 var(--aire-bloque);
 }
 .pegada {
   position: relative;
@@ -382,7 +418,7 @@ a { color: inherit; }
 .origen-tierras {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
   gap: clamp(2.5rem, 7vw, 7rem); align-items: center;
-  margin-top: clamp(5rem, 10vw, 8rem);
+  margin-top: var(--aire-bloque);
 }
 .mapa__provincia {
   min-height: 1.1em; margin: 2.5rem 0 0;
@@ -401,7 +437,6 @@ a { color: inherit; }
 .mapa__contorno use { fill: none; stroke: #231E1B; stroke-width: 5; stroke-linejoin: round; }
 .mapa__trazo use { fill: none; stroke: #231E1B; stroke-width: 1; stroke-opacity: .45; stroke-linejoin: round; }
 .mapa__nombres text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; text-anchor: middle; }
-.mapa__nombres text.con-pin { transform: translateY(34px); }
 .mapa__lavados, .mapa__limites, .mapa__contorno, .mapa__trazo, .mapa__nombres, .mapa__extra { pointer-events: none; }
 .mapa__extra text { fill: #4F4842; font-family: var(--fina); font-style: italic; font-weight: 300; }
 .mapa__extra .tinta { fill: none; stroke: #231E1B; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
@@ -479,7 +514,7 @@ a { color: inherit; }
 .taller {
   display: grid; grid-template-columns: auto minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 4.5rem); align-items: start;
-  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  margin-top: var(--aire-titulo);
 }
 .taller .caja { position: relative; grid-template-columns: repeat(2, 4.6rem); gap: .9rem .8rem; padding-top: 2.2rem; }
 .taller .pastilla__color { aspect-ratio: 1; }
@@ -542,7 +577,7 @@ a { color: inherit; }
   display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
   gap: 4.5rem clamp(1.5rem, 4vw, 3.5rem);
   padding: 3.5rem 0 1rem;
-  margin-bottom: clamp(4rem, 8vw, 6rem);
+  margin-bottom: var(--aire-bloque);
 }
 .cuadro {
   position: relative;
@@ -559,6 +594,13 @@ a { color: inherit; }
 .cuadro:nth-child(4) { width: 10.5rem; margin-top: 5rem; }
 .cuadro:hover { transform: translateY(-4px) rotate(-.6deg); }
 .cuadro img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+/* Pantallas anchas: los cuadros cuelgan al lado de la palabra */
+@media (min-width: 1180px) {
+  .estrato--arte .estrato__cuerpo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+  .estrato--arte .palabra { margin: 0; }
+  .estrato--arte .pared { flex-wrap: nowrap; justify-content: flex-end; gap: 0 clamp(1.25rem, 2.2vw, 2rem); padding-top: 3.5rem; margin: 0; }
+  .estrato--arte .despliegue { grid-column: 1 / -1; margin-top: var(--aire-bloque); }
+}
 /* Cordel y clavo */
 .cuadro::before {
   content: ""; position: absolute; left: 50%; top: -3.3rem;
@@ -652,7 +694,7 @@ a { color: inherit; }
 }
 
 @media (max-width: 760px) {
-  :root { --testigo: 0px; }
+  :root { --testigo: 0px; --quetzal-boton: 3rem; }
   body { padding-top: var(--testigo-alto); }
   .estrato { scroll-margin-top: var(--testigo-alto); }
   h3 { font-size: 1.625rem; }
@@ -833,13 +875,24 @@ a { color: inherit; }
 .kit {
   display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 30rem);
   justify-content: center; align-items: center;
-  gap: clamp(2rem, 6vw, 5rem); margin-top: clamp(4rem, 8vw, 6rem);
+  gap: clamp(2rem, 6vw, 5rem); margin-top: var(--aire-bloque);
 }
 .kit__foto { margin: 0; }
 .taller__cabeza { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .taller__cabeza .pegada { margin: 0; width: 100%; transform: rotate(2.5deg); }
 .papel__botones { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
 .papel__botones .boton-canto { --tam: 3.25rem; font-size: .9375rem; }
+/* Escritorio: cajita y foto en una columna angosta, el papel al lado */
+@media (min-width: 901px) {
+  .estrato--taller .estrato__cuerpo { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+  .estrato--taller .taller__cabeza, .estrato--taller .taller { display: contents; }
+  .estrato--taller .taller__cabeza > div { grid-column: 1 / -1; margin-bottom: var(--aire-titulo); }
+  .estrato--taller .titulo-seccion { margin-bottom: .5rem; }
+  .estrato--taller .caja { grid-column: 1; grid-row: 2; }
+  .estrato--taller .taller__foto { grid-column: 1; grid-row: 3; width: 12.4rem; margin-top: 2.5rem; transform: rotate(-3deg); }
+  .estrato--taller .papel { grid-column: 2; grid-row: 2 / span 2; }
+  .estrato--taller .kit { grid-column: 1 / -1; }
+}
 
 /* ---------- Texturas de las obras: niveles de carga visual ---------- */
 .estrato--naturaleza { --tex: url("img/texturas/ocre-y-cal.jpg"); --mosaico: url("img/texturas/ocre-y-cal-mosaico.jpg"); --velo: rgba(39, 26, 19, .62); }
@@ -848,10 +901,14 @@ a { color: inherit; }
 .estrato--creacion { --tex: url("img/texturas/revoque-rojo.jpg"); --mosaico: url("img/texturas/revoque-rojo-mosaico.jpg"); --velo: rgba(238, 232, 222, .45); }
 .estrato--taller { --tex: url("img/texturas/tierra-agrietada.jpg"); --mosaico: url("img/texturas/tierra-agrietada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
 .estrato--arte, .estrato--roca { --tex: url("img/texturas/arena-moteada.jpg"); --mosaico: url("img/texturas/arena-moteada-mosaico.jpg"); --velo: rgba(238, 232, 222, .5); }
+:root { --tex-pastilla: url("img/texturas/arena-moteada-320.jpg"); }
+/* Cada sección pide sus texturas al acercarse a la pantalla (data-cerca): la portada carga primero */
+.estrato:not([data-cerca]) { --tex: none; --mosaico: none; --tex-pastilla: none; }
+.estrato:not([data-cerca]) > .veta { --veta-tex: none; }
 .estrato__cuerpo { position: relative; z-index: 1; }
 .estrato::after {
   content: ""; position: absolute; left: 0; right: 0; top: -39px; bottom: 0; z-index: 0; pointer-events: none;
-  background: var(--mosaico) 0 0 / 800px auto repeat;
+  background-size: 800px auto;
   mix-blend-mode: soft-light; opacity: var(--fondo-textura);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
@@ -860,21 +917,19 @@ a { color: inherit; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath transform='matrix(-1 0 0 1 1440 0)' d='M0 40V24C110 10 230 30 360 20S600 6 730 16 960 34 1090 22 1320 8 1440 18V40Z'/%3E%3C/svg%3E") top / 100% 40px no-repeat, linear-gradient(#000 0 0) 0 39px / 100% calc(100% - 39px) no-repeat;
 }
-.estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
-.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal.jpg"); }
-.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada.jpg"); }
-.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris.jpg"); }
-.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo.jpg"); }
-.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada.jpg"); }
+.testigo li:nth-child(1) a { --tex-nav: url("img/texturas/ocre-y-cal-320.jpg"); }
+.testigo li:nth-child(2) a { --tex-nav: url("img/texturas/tierra-agrietada-320.jpg"); }
+.testigo li:nth-child(3) a { --tex-nav: url("img/texturas/revoque-gris-320.jpg"); }
+.testigo li:nth-child(4) a { --tex-nav: url("img/texturas/revoque-rojo-320.jpg"); }
+.testigo li:nth-child(5) a { --tex-nav: url("img/texturas/arena-moteada-320.jpg"); }
 
 /* Pestañas del testigo: la textura con la misma intensidad que el fondo de las secciones, así la actual se funde */
 .testigo a { isolation: isolate; }
 .testigo a::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: var(--tex-nav) center / cover;
+  background-position: center; background-size: cover;
   mix-blend-mode: soft-light; opacity: var(--fondo-textura);
 }
-.testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
 .testigo span { position: relative; z-index: 1; }
 
 /* Sutil: la banda de la portada */
@@ -890,8 +945,11 @@ a { color: inherit; }
 :root[data-texturas="1.5"] { --fondo-textura: .25; }
 :root[data-texturas="2"] { --fondo-textura: .5; }
 :root[data-texturas="3"] { --fondo-textura: 1; }
+:root:not([data-texturas="0"], [data-texturas="1"]) .estrato::after { background-image: var(--mosaico); }
+:root[data-cargada]:not([data-texturas="0"], [data-texturas="1"]) .testigo a::after { background-image: var(--tex-nav); }
+:root:not([data-texturas="0"], [data-texturas="1"]) .testigo a[aria-current]::after { background-image: var(--tex-actual, var(--tex-nav)); }
 :root:not([data-texturas="0"], [data-texturas="1"]) .pastilla__color {
-  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), url("img/texturas/arena-moteada.jpg");
+  background-image: radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, .28), transparent 45%), radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, .22), transparent 55%), var(--tex-pastilla);
   background-color: var(--c); background-size: auto, auto, 180px auto; background-blend-mode: normal, normal, soft-light;
 }
 
@@ -935,7 +993,7 @@ a { color: inherit; }
 .estrato--naturaleza::after { top: 0; -webkit-mask: none; mask: none; }
 /* La capa de abajo que asoma por el rasgado: papel claro, o una textura de sus obras */
 .veta {
-  position: absolute; left: 0; right: 0; top: -75px; height: 76px; z-index: 1; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: calc(1px - var(--veta-alto)); height: var(--veta-alto); z-index: 1; pointer-events: none;
   background: #E9E2D5;
   -webkit-mask: var(--veta-1) center / 100% 100% no-repeat; mask: var(--veta-1) center / 100% 100% no-repeat;
 }
@@ -944,7 +1002,7 @@ a { color: inherit; }
 .estrato--esencia > .veta, .estrato--taller > .veta, .estrato--roca > .veta { --veta-tex: url("img/texturas/tierra-agrietada.jpg"); }
 .estrato--creacion > .veta, .estrato--cita > .veta { --veta-tex: url("img/texturas/ocre-y-cal.jpg"); }
 .estrato--arte > .veta { --veta-tex: url("img/texturas/revoque-rojo.jpg"); }
-:root:not([data-texturas="0"]) .veta { background: var(--veta-tex) center / 560px auto; }
+:root:not([data-texturas="0"]) .veta { background-image: var(--veta-tex); background-position: center; background-size: 560px auto; }
 
 /* ---------- Portada: cintas de acuarela ---------- */
 .cintas {
@@ -958,12 +1016,18 @@ a { color: inherit; }
   from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
   to { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
 }
+/* Sueltas, las cintas siguen al puntero: se pinta con él */
+.portada[data-siguiendo] { cursor: crosshair; }
+/* Con el dedo se sueltan manteniendo apretado: que no seleccione el texto ni abra el menú */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  :root:not(.editando) .portada__texto { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
 
 /* ---------- Paneles de revoque ---------- */
 .revoque { max-width: 44rem; filter: drop-shadow(0 16px 24px rgba(20, 12, 8, .38)); }
 .revoque__placa {
   padding: clamp(1.6rem, 3.2vw, 2.6rem) clamp(1.5rem, 3.6vw, 3rem);
-  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), url("img/texturas/revoque-gris.jpg") center / 640px auto;
+  background: linear-gradient(rgba(244, 241, 235, .6), rgba(244, 241, 235, .6)), var(--tex) center / 640px auto; /* el revoque gris de Esencia */
   background-color: #E7E2DA;
   color: var(--tinta);
 }
@@ -974,7 +1038,7 @@ a { color: inherit; }
 .estrato--cita {
   --suelo: #2F3428; --tex: url("img/texturas/revoque-gris.jpg"); --mosaico: url("img/texturas/revoque-gris-mosaico.jpg"); --velo: rgba(238, 232, 222, .45);
   color: #DCC48A; text-align: center; overflow-x: clip;
-  padding: clamp(6rem, 12vw, 9rem) 0;
+  padding: calc(var(--aire-seccion) * 1.25) 0 calc(var(--veta-alto) + var(--aire-seccion));
 }
 :root:not([data-texturas="0"]) .estrato--cita::after { opacity: .75; }
 .cita-grande { margin: 0 auto; max-width: 25em; font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 3.4vw, 2.8rem); line-height: 1.22; text-wrap: balance; }
@@ -984,9 +1048,16 @@ a { color: inherit; }
 /* ---------- Ramitas y piedras sueltas ---------- */
 .ramita, .piedras { position: absolute; z-index: 2; height: auto; pointer-events: none; filter: drop-shadow(3px 7px 5px rgba(0, 0, 0, .38)); }
 .ramita--borde { top: -3.4rem; left: 7%; width: clamp(10rem, 20vw, 17rem); transform: rotate(-6deg); }
-.ramita--a { top: 1.25rem; left: 2%; width: clamp(9rem, 17vw, 15rem); transform: rotate(24deg); }
-.ramita--b { bottom: 1.5rem; right: 3%; width: clamp(10rem, 19vw, 17rem); transform: rotate(196deg); }
+/* Las de la cita van contra los bordes: la frase ocupa casi todo el ancho */
+.ramita--a { top: .25rem; left: 2%; width: clamp(9rem, 17vw, 15rem); transform: rotate(24deg); }
+.ramita--b { bottom: .25rem; right: 3%; width: clamp(10rem, 19vw, 17rem); transform: rotate(196deg); }
 .piedras--cita { bottom: -1.6rem; right: 17%; width: clamp(7rem, 12vw, 10.5rem); }
+/* Una en cada unión entre estratos, del lado que no tiene texto: ahí se posa el quetzal */
+.ramita--naturaleza { top: -3rem; right: 9%; width: clamp(10rem, 18vw, 16rem); transform: rotate(-8deg); }
+.ramita--esencia { top: -1.4rem; right: 6%; width: clamp(10rem, 19vw, 17rem); transform: scaleX(-1) rotate(-4deg); }
+.ramita--creacion { top: -1.4rem; right: 10%; width: clamp(10rem, 18vw, 16rem); transform: rotate(-3deg); }
+.ramita--taller { top: -1.4rem; left: 38%; width: clamp(10rem, 18vw, 16rem); transform: scaleX(-1) rotate(-7deg); }
+.ramita--contacto { top: -1.6rem; right: 15%; width: clamp(10rem, 17vw, 15rem); transform: rotate(-5deg); }
 .piedras--pie { top: -3.2rem; right: 7%; width: clamp(7rem, 12vw, 10rem); }
 
 /* ---------- Modo edición ---------- */
@@ -1023,10 +1094,30 @@ a { color: inherit; }
   .ramita--borde { width: 8.5rem; top: -2.6rem; }
   .ramita--a { width: 7rem; top: .5rem; }
   .ramita--b { width: 8rem; }
+  .ramita--naturaleza, .ramita--esencia, .ramita--creacion, .ramita--taller, .ramita--contacto { width: 8.5rem; top: -1rem; }
+  .ramita--naturaleza { top: -2.6rem; }
+  .ramita--taller { left: auto; right: 6%; }
+  .ramita--contacto { right: auto; left: 4%; }
   .piedras--cita, .piedras--pie { width: 6.5rem; }
   .editar__barra { top: calc(var(--testigo-alto) + .5rem); }
 }
 @media (prefers-reduced-motion: reduce) { .cintas { animation: none; } }
+
+/* ---------- El quetzal ---------- */
+/* Lo lleva la página (no es fijo): posado no tiembla al bajar. Va sobre todo, menos el grano del papel y los paneles.
+   Su botón va debajo del testigo: si se posa detrás de la barra, el toque es para navegar. */
+.quetzal { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; will-change: transform; }
+.quetzal__boton {
+  position: absolute; left: 0; top: 0; z-index: 19;
+  width: var(--quetzal-boton); height: var(--quetzal-boton); padding: 0;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+/* Pasa por fondos claros y oscuros: el anillo lleva los dos tonos */
+.quetzal__boton:focus-visible { outline: 2px solid var(--hueso); outline-offset: 0; box-shadow: 0 0 0 4px var(--tinta); }
+/* Editando, no tapa las fotos que se cambian */
+.editando .quetzal__boton { visibility: hidden; }
+/* Con el quetzal prendido, tocar una ramita lo llama */
+[data-quetzal]:not(.editando) .ramita { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Ramitas: madera oscura sobre fondos claros, madera seca clara sobre fondos oscuros */
 .ramita g { fill: var(--ramita-madera, #3B2A1E); }
