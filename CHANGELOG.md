@@ -2,6 +2,28 @@
 
 Es privado: no se publica en el sitio. Cada tanda que se entrega a staging es una versión.
 
+## [0.5.0] — 2026-10-07
+
+Menos aire, carga más liviana, vista previa al compartir, cintas que siguen al puntero y un quetzal que acompaña el recorrido.
+
+### Agregado
+- Cintas de la portada que siguen al puntero como un trazo de pincel: clic para soltarlas y otro clic, Esc o salir de la portada para devolverlas. En el celular, mantener apretado. El panel de prueba ofrece tres variantes (abanico, pincel chato, en fila).
+- Quetzal de papel (`public/quetzal/`, se apaga con `CONFIG.quetzal` en `config.js`). Nace de las cintas, que son su cola. Al soltarlas va a la ramita (`data-percha`) más cercana a la vista y acompaña el scroll. Tocarlo lo despide; tocar una ramita lo llama. Se pide después de la carga (16 KB con gzip).
+- Cinco ramitas nuevas, una en cada unión entre estratos.
+- Open Graph con imagen de 1200×630, tarjeta de X, JSON-LD (Dafne, sitio, taller), `robots.txt` y `sitemap.xml`. Las URL absolutas son las de staging hasta tener dominio.
+- `herramientas/variantes.mjs`: genera WebP a 320/640/960/1280 y escribe el `srcset` de cada foto.
+
+### Cambiado
+- Ritmo vertical con tokens (`--aire-seccion`, `--aire-bloque`, `--aire-titulo`) y menos aire. En pantallas anchas, palabra y texto comparten fila. Ninguna foto tapa textos.
+- Fotos en WebP con `srcset`/`sizes`; los fragmentos de Ancestralidad y los pines van diferidos.
+- Texturas por sección al acercarse (`data-cerca`) y en tamaño chico en pestañas, pastillas y piedras. En staging con 4G lento, el LCP bajó de 18,9 s a 5,3 s.
+- Sacramento se pide solo con las letras del logo.
+- Un solo pincel de acuarela (`capasDeAcuarela`, `acuarelar`) para las cintas, el sendero y el quetzal.
+
+### Corregido
+- El nombre de cada provincia baja hasta debajo de sus pines: en Mendoza, los pines lo tapaban.
+- En el celular, la veta de la sección siguiente ya no tapa el último botón de cada sección.
+
 ## [0.4.2] — 2026-09-11
 
 Textos editados por Facu en el modo edición del artifact.
