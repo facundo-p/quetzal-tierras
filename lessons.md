@@ -18,7 +18,6 @@ Son trampas que ya costaron tiempo en este proyecto. Hay que mantenerlo corto: s
 - **Un grid con hijos que no se achican desborda el celular:** usar `minmax(0,1fr)` y `min-width: 0`. El carrusel llegó a 663 px.
 - **Una textura en mosaico espejado deja un "rombo" visible:** hay que desplazarla y fundir los bordes.
 - **Lo absoluto que asoma por un costado agrega scroll horizontal, aunque esté transformado:** el lienzo del quetzal va limitado a `clientWidth` y su botón, encerrado en la página. Cuando el pájaro llegaba de afuera, el botón sumaba 242 px.
-- **Las fotos del sendero tienen opacidad 0 hasta `data-visible` y se vuelven a esconder al subir:** para saber si una se ve, hay que mirar la opacidad a la que va la transición (`getAnimations()`), no la de ese momento.
 - **Con `prefers-reduced-motion` no corre ningún cuadro:** lo que se dibuja en `requestAnimationFrame` también se tiene que dibujar cuando cambia. Si no, el quetzal no aparecía al cargar la página ya bajada.
 
 ## Git, GitHub y Vercel
