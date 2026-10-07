@@ -44,7 +44,7 @@ El flujo completo (tandas, `/entregar`, `/publicar`, versiones) está en `CLAUDE
   - Sale de las cintas de la portada: con ellas sueltas, son su cola y persigue al puntero. Al soltarlas se va a una ramita.
   - Te acompaña de ramita en ramita: vuela a la más cerca de lo que estás mirando, aunque quede apenas fuera de la pantalla, y si bajás cambia de rumbo en el aire.
   - Si se lo toca, se va volando por el costado. Tocar una ramita lo llama ahí.
-  - Hay una ramita en la portada y otra en cada unión entre estratos. Las perchas son las ramitas con `data-percha="fx"`: apoya las patas en el borde de arriba de la rama, a `fx` de su ancho.
+  - Hay una ramita en cada unión entre estratos. Las perchas son las ramitas con `data-percha="fx"`: apoya las patas en el borde de arriba de la rama, a `fx` de su ancho.
   - Se apaga con `quetzal: false` en `public/config.js`: así ni se descargan sus archivos.
 - **Mapa de tierras:** cada color de la paleta tiene un punto en su provincia. Al tocarlo se ven la foto y la mancha de acuarela del pigmento.
 - **Taller "Pintá con estas tierras":** una cajita de acuarelas y un papel para pintar con el dedo o el mouse. Tiene 3 pinceles y 3 grosores, que se eligen con muestras de papel pintadas por el mismo motor del taller, y además deshacer, limpiar, descarga en PNG y compartir. Los botones usan el mismo canto rodado que los de Contacto (`.boton-canto`).

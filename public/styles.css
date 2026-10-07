@@ -1053,8 +1053,6 @@ a { color: inherit; }
 .ramita--a { top: .25rem; left: 2%; width: clamp(9rem, 17vw, 15rem); transform: rotate(24deg); }
 .ramita--b { bottom: .25rem; right: 3%; width: clamp(10rem, 19vw, 17rem); transform: rotate(196deg); }
 .piedras--cita { bottom: -1.6rem; right: 17%; width: clamp(7rem, 12vw, 10.5rem); }
-/* La de la portada está a la vista al cargar: ahí se posa apenas sale de las cintas */
-.ramita--portada { z-index: 3; bottom: 6.5rem; left: 22%; width: clamp(9rem, 14vw, 11rem); transform: scaleX(-1) rotate(-8deg); }
 /* Una en cada unión entre estratos, del lado que no tiene texto: ahí se posa el quetzal */
 .ramita--naturaleza { top: -3rem; right: 9%; width: clamp(10rem, 18vw, 16rem); transform: rotate(-8deg); }
 .ramita--esencia { top: -1.4rem; right: 6%; width: clamp(10rem, 19vw, 17rem); transform: scaleX(-1) rotate(-4deg); }
@@ -1099,8 +1097,6 @@ a { color: inherit; }
   .ramita--b { width: 8rem; }
   .ramita--naturaleza, .ramita--esencia, .ramita--creacion, .ramita--taller, .ramita--contacto { width: 8.5rem; top: -1rem; }
   .ramita--naturaleza { top: -2.6rem; }
-  /* Sobre el borde de la banda, a la derecha: la cola cae al costado del título */
-  .ramita--portada { top: calc(62svh - 1.6rem); bottom: auto; left: auto; right: .25rem; width: 7.5rem; transform: scaleX(-1) rotate(-3deg); }
   .ramita--taller { left: auto; right: 6%; }
   .ramita--contacto { right: auto; left: 4%; }
   .piedras--cita, .piedras--pie { width: 6.5rem; }
