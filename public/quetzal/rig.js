@@ -15,17 +15,15 @@ function ponerPieza(ctx, pz, [x, y], ang = 0, escalaY = 1) {
 function articulaciones(pose) {
   const a = pose.torso, en = (p) => girar(p, a);
   const k = clamp(-a / 1.05), cuello = en(ESQUELETO.cuello), [ox, oy] = girar([15 - 9 * k, 6.5 - 8 * k], a * .8);
-  return { cuello, cabeza: [cuello[0] + ox, cuello[1] + oy], hombro: en(ESQUELETO.hombro), rabadilla: en(ESQUELETO.rabadilla), patas: en(ESQUELETO.patas) };
+  return { cuello, cabeza: [cuello[0] + ox, cuello[1] + oy], hombro: en(ESQUELETO.hombro), rabadilla: en(ESQUELETO.rabadilla) };
 }
 const aPantalla = (pose, [x, y]) => [pose.x + x * pose.s * pose.mira, pose.y + y * pose.s];
 // La rabadilla en coordenadas de la pantalla: de ahí salen las plumas largas
 const anclaPlumas = (pose) => aPantalla(pose, articulaciones(pose).rabadilla);
 // La cabeza acompaña un poco al torso; en vuelo, estirada hacia adelante
-const anguloCabeza = (pose) => pose.torso * .15 - (pose.abierta ? .12 : 0) + (pose.cabeza || 0);
-// La punta del pico: es lo que llega primero a donde apunta
-const PUNTA_PICO = [21.8, 2.4];
+const anguloCabeza = (pose) => pose.torso * .15 - (pose.abierta ? .12 : 0) + pose.cabeza;
 function puntaDelPico(pose) {
-  const [cx, cy] = articulaciones(pose).cabeza, [x, y] = girar([PUNTA_PICO[0] * (pose.vuelta ?? 1), PUNTA_PICO[1]], anguloCabeza(pose));
+  const [cx, cy] = articulaciones(pose).cabeza, [x, y] = girar([PUNTA_PICO[0] * pose.vuelta, PUNTA_PICO[1]], anguloCabeza(pose));
   return aPantalla(pose, [cx + x, cy + y]);
 }
 
@@ -53,8 +51,6 @@ function dibujarPluma(ctx, pz, cadena, s, grosor = 1) {
     ctx.restore();
   }
 }
-// De a a b por el lado más corto, entre -π y π
-const diferenciaAngular = (b, a) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 // El párpado baja desde arriba del ojo
 function dibujarParpado(ctx, pz, cierre) {
@@ -68,7 +64,7 @@ function dibujarParpado(ctx, pz, cierre) {
 function dibujarCabeza(ctx, P, pose, [x, y]) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(anguloCabeza(pose));
-  if ((pose.vuelta ?? 1) !== 1) ctx.scale(pose.vuelta, 1);
+  if (pose.vuelta !== 1) ctx.scale(pose.vuelta, 1);
   estampar(ctx, P.cabeza);
   if (pose.parpado) dibujarParpado(ctx, P.parpado, pose.parpado);
   ctx.restore();
@@ -81,7 +77,7 @@ function dibujarQuetzal(ctx, P, pose) {
   ctx.translate(pose.x, pose.y); ctx.scale(pose.s * pose.mira, pose.s);
   if (pose.abierta) dibujarAla(ctx, P.alaLejana, j.hombro, pose.torso, pose.aleteo, true);
   // Apoyado (posado, aunque abra las alas) se le ven las patas y la cola corta; en vuelo las esconde
-  if (pose.apoyado ?? !pose.abierta) { ponerPieza(ctx, P.colaCorta, [0, 0], pose.torso); ponerPieza(ctx, P.patas, [0, 0], pose.torso); }
+  if (pose.apoyado) { ponerPieza(ctx, P.colaCorta, [0, 0], pose.torso); ponerPieza(ctx, P.patas, [0, 0], pose.torso); }
   ctx.save(); ctx.rotate(pose.torso); if (pose.abierta && !pose.apoyado) ctx.scale(1.08, .92);
   ponerPieza(ctx, P.torso, [0, 0]);
   ctx.restore();
@@ -93,7 +89,7 @@ function dibujarQuetzal(ctx, P, pose) {
 
 // Con sombra, como un recorte apoyado sobre la página: se arma en una capa y se pega de una vez.
 // La luz viene de arriba a la izquierda, como en las piedras y las ramitas.
-function dibujarConSombra(ctx, capa, dpr, P, pose, sombra = { alfa: .3, desenfoque: 5, bajada: 2.5 }) {
+function dibujarConSombra(ctx, capa, dpr, P, pose, sombra) {
   const c = capa.getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, capa.width, capa.height);
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = 'high';

@@ -1,5 +1,9 @@
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// De a a b por el lado más corto, entre -π y π
+const diferenciaAngular = (b, a) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+// Cuánto se acerca a algo que está a `falta` en este cuadro: con demora exponencial y sin pasar de `tope`
+const pasoHacia = (falta, dt, demora, tope) => Math.min(falta * (1 - Math.exp(-dt / demora)), tope);
 
 // Pseudoaleatorio con semilla: el frasco, las pinceladas y los bordes de papel se ven igual en cada visita.
 function semilla(s) {
@@ -86,32 +90,44 @@ function silueta(eje, ancho) {
   return izq.concat(der.reverse());
 }
 
-// Pincel que pinta contornos como acuarela: lavado transparente, borde más cargado y grumos del papel.
-// Los contornos de una llamada se pintan juntos, de una pasada (no se oscurecen donde se tocan).
-// tinta(a, ctx) da el color con opacidad a. escalaGrumos achica el grano: un lienzo de menos resolución se ve igual.
-function pincel(PW, PH, dpr, escalaGrumos = 1) {
-  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(PW, PH));
-  const cm = mascara.getContext('2d'), cl = lavado.getContext('2d'), cb = borde.getContext('2d');
-  const patron = cl.createPattern(texturaGrumos(), 'repeat');
+// Las capas de un pincel de acuarela: la máscara con la forma, el lavado y el borde, y el grano del papel.
+// escalaGrumos achica el grano: un lienzo de menos resolución se ve igual.
+function capasDeAcuarela(W, H, escalaGrumos = 1) {
+  const [mascara, lavado, borde] = [0, 1, 2].map(() => lienzoNuevo(W, H));
+  const cl = lavado.getContext('2d'), patron = cl.createPattern(texturaGrumos(), 'repeat');
   if (escalaGrumos !== 1) patron.setTransform(new DOMMatrix().scale(escalaGrumos));
-  const teñir = (c, tinta, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, PW, PH); };
+  return { mascara, cm: mascara.getContext('2d'), lavado, cl, cb: borde.getContext('2d'), patron };
+}
+// Tiñe como acuarela lo que tiene la máscara y lo deja en el lavado: transparente, con el borde más cargado
+// (el pigmento se junta al secarse) y grumos del papel. tinta(a, ctx) da el color con opacidad a; los desenfoques van en px.
+function acuarelar({ mascara, cl, cb, patron }, tinta, { alfa = .55, borde = .4, suave, anillo, grano = .22 }) {
+  const W = mascara.width, H = mascara.height;
+  const teñir = (c, a) => { c.globalCompositeOperation = 'source-in'; c.fillStyle = tinta(a, c); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; };
+  cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, W, H);
+  cl.filter = `blur(${suave}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
+  teñir(cl, alfa);
+  if (borde) {
+    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, W, H); cb.drawImage(mascara, 0, 0);
+    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${anillo}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
+    teñir(cb, borde);
+    cl.drawImage(cb.canvas, 0, 0);
+  }
+  if (grano) {
+    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = grano; cl.fillStyle = patron; cl.fillRect(0, 0, W, H);
+    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
+  }
+}
+// Pincel que pinta contornos como acuarela. Los contornos de una llamada se pintan juntos, de una pasada
+// (no se oscurecen donde se tocan).
+function pincel(PW, PH, dpr, escalaGrumos = 1) {
+  const capas = capasDeAcuarela(PW, PH, escalaGrumos), { cm } = capas;
   cm.setTransform(dpr, 0, 0, dpr, 0, 0);
   return (contornos, tinta, destino) => {
     cm.clearRect(0, 0, PW, PH);
     cm.fillStyle = '#000';
     contornos.forEach((c) => { trazar(cm, c); cm.fill(); });
-    cl.globalCompositeOperation = 'source-over'; cl.clearRect(0, 0, PW, PH);
-    cl.filter = `blur(${1.2 * dpr}px)`; cl.drawImage(mascara, 0, 0); cl.filter = 'none';
-    teñir(cl, tinta, .55);
-    // Borde: el pigmento se junta al secarse
-    cb.globalCompositeOperation = 'source-over'; cb.clearRect(0, 0, PW, PH);
-    cb.drawImage(mascara, 0, 0);
-    cb.globalCompositeOperation = 'destination-out'; cb.filter = `blur(${3.5 * dpr}px)`; cb.drawImage(mascara, 0, 0); cb.filter = 'none';
-    teñir(cb, tinta, .4);
-    cl.globalCompositeOperation = 'source-over'; cl.drawImage(borde, 0, 0);
-    cl.globalCompositeOperation = 'destination-out'; cl.globalAlpha = .22; cl.fillStyle = patron; cl.fillRect(0, 0, PW, PH);
-    cl.globalAlpha = 1; cl.globalCompositeOperation = 'source-over';
-    destino.globalCompositeOperation = 'multiply'; destino.drawImage(lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
+    acuarelar(capas, tinta, { suave: 1.2 * dpr, anillo: 3.5 * dpr });
+    destino.globalCompositeOperation = 'multiply'; destino.drawImage(capas.lavado, 0, 0); destino.globalCompositeOperation = 'source-over';
   };
 }
 
@@ -1090,7 +1106,7 @@ const CAIDA_COLA = 1.2; // 1/s: con el quetzal, lo rápido que el camino vuelve 
 // La punta del camino se acerca al puntero; el camino guarda solo lo que las cintas necesitan
 function avanzarCamino(s, dt) {
   const [x, y] = s.cabeza, [ox, oy] = s.puntero, falta = Math.hypot(ox - x, oy - y);
-  const paso = Math.min(falta * (1 - Math.exp(-dt / DEMORA_PUNTA)), VELOCIDAD_PUNTA * dt);
+  const paso = pasoHacia(falta, dt, DEMORA_PUNTA, VELOCIDAD_PUNTA * dt);
   if (falta) s.cabeza = [x + ((ox - x) * paso) / falta, y + ((oy - y) * paso) / falta];
   sumarAlRastro(s);
   return paso;
@@ -1109,7 +1125,7 @@ function llevarCamino(s, dt, rabadilla) {
   const tramos = r.slice(0, -1).map((p, i) => [p[0] - r[i + 1][0], p[1] - r[i + 1][1]]);
   for (let i = r.length - 2; i >= 0; i--) {
     const [dx, dy] = tramos[i], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-    const b = a + Math.atan2(Math.sin(Math.PI / 2 - a), Math.cos(Math.PI / 2 - a)) * k;
+    const b = a + diferenciaAngular(Math.PI / 2, a) * k;
     r[i] = [r[i + 1][0] + Math.cos(b) * l, r[i + 1][1] + Math.sin(b) * l];
   }
 }

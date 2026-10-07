@@ -14,7 +14,8 @@ const PUBLICO = fileURLToPath(new URL('../public/', import.meta.url));
 const HTML = join(PUBLICO, 'index.html');
 const VARIANTES = 'img/variantes';
 const TEXTURAS = 'img/texturas';
-const ANCHOS = [320, 640, 960, 1280]; // script.js pide la de 640 para los pines del mapa
+const ANCHOS = [320, 640, 960, 1280];
+const ANCHO_PINES = 640; // script.js la pide para los pines del mapa: tiene que estar siempre
 const CALIDAD_FOTO = 72;
 const CALIDAD_TEXTURA_CHICA = 40; // escala de sips; va mezclada en soft-light, no se nota
 const ANCHO_TEXTURA_CHICA = 320;
@@ -34,7 +35,7 @@ function webp(fuente, destino, ancho, calidad) {
 // Anchos de una foto: los de ANCHOS menores que el original, más uno que lo cubre (al tamaño del original)
 function cubetas(anchoOriginal) {
   const menores = ANCHOS.filter((a) => a < anchoOriginal);
-  const cubre = ANCHOS.find((a) => a >= anchoOriginal);
+  const cubre = ANCHOS.find((a) => a >= Math.max(anchoOriginal, ANCHO_PINES));
   return [...menores.map((a) => ({ cubeta: a, ancho: a })), ...(cubre ? [{ cubeta: cubre, ancho: anchoOriginal }] : [])];
 }
 
